@@ -125,7 +125,7 @@ instance digitMeasure.isProbabilityMeasure (q : ℕ) [NeZero q] :
     IsProbabilityMeasure (digitMeasure q) := by
   constructor
   have hq : (q : ℝ≥0∞) ≠ 0 := by exact_mod_cast NeZero.ne q
-  simp only [digitMeasure, Measure.smul_apply, Measure.count_univ, ENat.card_eq_coe_fintype_card,
+  simp only [digitMeasure, smul_apply, Measure.count_univ, ENat.card_eq_coe_fintype_card,
     Fintype.card_fin, smul_eq_mul, ENat.toENNReal_coe]
   exact ENNReal.inv_mul_cancel hq (ENNReal.natCast_ne_top q)
 

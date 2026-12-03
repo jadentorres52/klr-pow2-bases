@@ -48,14 +48,20 @@ Everything is reduced to binary sequences and *block-respecting* binary strategi
    `a`-block-respecting strategies with stages alternating between residues `r` and `r+1` mod `M`.
 8. `Selection` — nonrandomness of a computable increasing subsequence implies nonrandomness.
 9. `Main` — assembly with `M = 2ac`, `r = c-1`.
-10. `Audit`, `Agreement` — sanity theorems and agreement with klr for q = 2, 4.
+10. `Audit`, `QMartinLof` — sanity theorems (incl. q-ary Ville inequality) and agreement with klr
+    for q = 2, 4. `BlockReads` holds the eventual-read lemma for block-respecting scans.
 
 ## Lemma tree / sorry counts
 
-Status 2026-12-03 19:53 UTC: all modules drafted (0 `sorry` in source); none compiled yet —
-Mathlib is still building from source (cache host blocked). Next: compile in dependency order
-Statement → Digits → QAry → BlockRespecting → Bridge → MLBridge → Selection → ResidueDescription →
-ResiduePools → ResidueConstruction → BlockScheduler → BlockSplitting → Main → Audit → QMartinLof.
+Status 2026-12-03 20:50 UTC: **complete.** `lake build` passes (7979 jobs, Klr and KLBase are
+default targets); 0 `sorry` in `KLBase/`; `#print axioms` on every advertised theorem gives
+`[propext, Classical.choice, Quot.sound]` (`scripts/AxiomCheck.lean`, `scripts/check-klbase.sh`).
+`KLBase/Statement.lean` frozen after the audit; sha256
+`1dc7ce921d1cc88f943727672bdbb465d61a6c04c64453df19a1e075d9d511ab`.
+
+Sorry history: drafts were written with 0 `sorry` and compiled module by module once Mathlib
+finished building; all errors were ordinary elaboration fixes (lemma names, rewrite directions,
+an expensive `Computable` unification replaced by `of_eq`).
 
 ```
 mainStatement
@@ -82,3 +88,10 @@ milestoneStatement ← exists_separation_of_not_dvd (a,c) = (2,3), (3,2)
 * klr's `SplittingScheduler` routes through partial-strategy totalization, whose filler queries
   break block structure. The block scheduler's queries are total and fresh on every history and
   its clipped rational capital is fair everywhere, so it is already a total strategy.
+* The ML failure of the two `c`-block halves is not obtained from a compiler-length argument:
+  the residue classes `≡ c-1` and `≡ c (mod 2ac)` fail projected description tests (as in klr's
+  `ParityDescription`), and `Selection` lifts non-randomness from these computable subsequences
+  to the block halves.
+* arXiv full text of Kjos-Hanssen's paper could not be read (WebFetch rate-limited throughout,
+  shell access blocked); the abstract was read through the arcxiv.org mirror. The MMNRS splitting
+  theorem was checked in the authors' preprint (Theorem 12; APAL 138 (2006) 183–210).

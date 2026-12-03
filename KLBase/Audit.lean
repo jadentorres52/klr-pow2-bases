@@ -99,7 +99,11 @@ theorem computable_predictValue {q : ℕ} {Y : ℕ → Fin q} (hY : Computable Y
   exact (Computable.cond he ((computable_natPow_rat q).comp Computable.list_length)
     (Computable.const 0)).of_eq (fun v => by
       unfold predictValue
-      by_cases h : v = (List.range v.length).map Y <;> simp [h])
+      by_cases h : v = (List.range v.length).map Y
+      · rw [if_pos h, decide_eq_true h]
+        rfl
+      · rw [if_neg h, decide_eq_false h]
+        rfl)
 
 /-- **Audit.** No computable sequence is KL random over an alphabet with at least two letters. -/
 theorem not_klRandom_of_computable {q : ℕ} (hq : 2 ≤ q) {Y : ℕ → Fin q} (hY : Computable Y) :
@@ -134,6 +138,11 @@ theorem not_klRandom_of_computable {q : ℕ} (hq : 2 ≤ q) {Y : ℕ → Fin q} 
   exact_mod_cast hn
 
 /-! ### Martin-Löf random sequences exist -/
+
+instance uniformMeasure.isProbabilityMeasure (q : ℕ) [NeZero q] :
+    IsProbabilityMeasure (uniformMeasure q) := by
+  unfold uniformMeasure
+  infer_instance
 
 /-- The uniformly effectively open sequence enumerated by a program code. -/
 def codeOpen (q : ℕ) (c : Nat.Partrec.Code) (n : ℕ) : Set (ℕ → Fin q) :=
@@ -215,9 +224,9 @@ read as `2 * first bit + second bit`. -/
 theorem baseView_two_val (X : Cantor) (n : ℕ) :
     (baseView 2 X n).val = 2 * (if (BaseFour.pairDigits X n).1 then 1 else 0) +
       (if (BaseFour.pairDigits X n).2 then 1 else 0) := by
-  simp only [baseView, BaseFour.pairDigits, List.range_succ, List.range_zero, List.map_append,
+  simp only [baseView, BaseFour.pairDigits, List.range_succ, List.range_zero,
     List.map_nil, List.map_cons, List.nil_append, List.singleton_append, bitsVal_cons,
-    List.length_cons, List.length_nil, bitsVal_nil, Nat.add_zero, Nat.mul_zero]
-  cases X (2 * n) <;> cases X (2 * n + 1) <;> simp
+    List.length_cons, List.length_nil, bitsVal_nil, Nat.add_zero]
+  by_cases h0 : X (2 * n) = true <;> by_cases h1 : X (2 * n + 1) = true <;> simp [h0, h1]
 
 end KLBase

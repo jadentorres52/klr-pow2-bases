@@ -56,17 +56,6 @@ section Positions
 variable {c : ℕ} (hc : 0 < c)
 include hc
 
-theorem pos_block (n : ℕ) (e : ℕ) (he : e ≤ c) :
-    (2 * c * (n / c) + e + n % c) / c = 2 * (n / c) + e / c + (e % c + n % c) / c ∧
-      (2 * c * (n / c) + e + n % c) % c = (e % c + n % c) % c := by
-  have h1 : 2 * c * (n / c) + e + n % c = c * (2 * (n / c)) + (e + n % c) := by ring
-  rw [h1, Nat.mul_add_div hc, Nat.mul_add_mod]
-  constructor
-  · congr 1
-    rw [Nat.add_div hc]
-    split_ifs <;> omega
-  · rw [Nat.add_mod]
-
 /-- The block index and offset of a target position. -/
 theorem targetPos_div_mod (side : Bool) (n : ℕ) :
     targetPos c side n / c = 2 * (n / c) + (if side then 1 else 0) ∧
@@ -369,10 +358,12 @@ theorem computable_advance (hr : Computable₂ ready) (hb : Computable₂ bet) :
       p.1.2.2 * PartialBetting.factor (wager c ready bet p.1) p.2) :=
     primrec_rat_mul.to_comp.comp hq (PartialBetting.primrec_factor.to_comp.comp
       ((computable_wager hr hb).comp hs) Computable.snd)
-  exact (Computable.cond ((computable_goTarget hr).comp hs)
+  have h := (Computable.cond ((computable_goTarget (c := c) hr).comp hs)
     (ho.pair ((Computable.list_concat.comp ht Computable.snd).pair hcap))
-    ((Computable.list_concat.comp ho Computable.snd).pair (ht.pair hcap))).to₂.of_eq
-    (fun s d => by unfold advance; cases goTarget c ready s <;> rfl)
+    ((Computable.list_concat.comp ho Computable.snd).pair (ht.pair hcap)))
+  refine h.of_eq fun p => ?_
+  unfold advance
+  cases goTarget c ready p.1 <;> rfl
 
 theorem computable_state (hr : Computable₂ ready) (hb : Computable₂ bet) :
     Computable (state c ready bet) :=
@@ -410,51 +401,53 @@ def scan (hc : 0 < c) (side : Bool) (hr : Computable₂ ready) (hb : Computable�
   fresh := by
     intro v n hn
     have hv : v = v.take n ++ v[n] :: v.drop (n + 1) := by
-      rw [List.drop_eq_getElem_cons hn, List.take_append_drop]
+      rw [← List.drop_eq_getElem_cons hn, List.take_append_drop]
     conv_rhs => rw [hv]
     exact query_ne_after hc side _ _ _
+
+theorem mod_zero_of_add {x y n : ℕ} (h : x + y = n) (hn : n % c = 0) (hx : x % c = 0) :
+    y % c = 0 := by
+  have hxy : c ∣ x + y := h ▸ Nat.dvd_of_mod_eq_zero hn
+  exact Nat.mod_eq_zero_of_dvd ((Nat.dvd_add_right (Nat.dvd_of_mod_eq_zero hx)).mp hxy)
+
+theorem add_mod_of_mod_zero {A B : ℕ} (hA : A % c = 0) (hB : B < c) : (A + B) % c = B := by
+  rw [Nat.add_mod, hA, Nat.zero_add, Nat.mod_mod, Nat.mod_eq_of_lt hB]
 
 theorem scan_blockRespecting (hc : 0 < c) (side : Bool) (hr : Computable₂ ready)
     (hb : Computable₂ bet) : BlockRespecting c (scan hc side hr hb) := by
   intro v hv
-  set s := state c ready bet v with hs
   have hsum := lengths_state (c := c) (ready := ready) (bet := bet) v
-  have hboth : s.1.length % c = 0 ∧ s.2.1.length % c = 0 := by
+  have hboth : (state c ready bet v).1.length % c = 0 ∧ (state c ready bet v).2.1.length % c = 0 := by
     rcases block_invariant (c := c) (ready := ready) (bet := bet) v with h | h
-    · refine ⟨h, ?_⟩
-      rw [← hs] at hsum
-      omega
-    · refine ⟨?_, h⟩
-      rw [← hs] at hsum
-      omega
-  change query c side ready s % c = 0 ∧ ∀ w : List Bool, w.length < c →
-    query c side ready (state c ready bet (v ++ w)) = query c side ready s + w.length
-  cases h : goTarget c ready s
+    · exact ⟨h, mod_zero_of_add hsum hv h⟩
+    · exact ⟨mod_zero_of_add ((Nat.add_comm _ _).trans hsum) hv h, h⟩
+  change query c side ready (state c ready bet v) % c = 0 ∧ ∀ w : List Bool, w.length < c →
+    query c side ready (state c ready bet (v ++ w)) =
+      query c side ready (state c ready bet v) + w.length
+  cases h : goTarget c ready (state c ready bet v)
   · -- an oracle block starts
     have key : ∀ w : List Bool, w.length < c →
-        (state c ready bet (v ++ w)).1.length = s.1.length + w.length ∧
-        (state c ready bet (v ++ w)).2.1 = s.2.1 ∧
+        (state c ready bet (v ++ w)).1.length = (state c ready bet v).1.length + w.length ∧
+        (state c ready bet (v ++ w)).2.1 = (state c ready bet v).2.1 ∧
         goTarget c ready (state c ready bet (v ++ w)) = false := by
       intro w hw
       induction w using List.reverseRecOn with
-      | nil => simpa using h
+      | nil => exact ⟨by simp, by simp, by simpa using h⟩
       | append_singleton w d ih =>
-        have ih := ih (by simp at hw; omega)
-        rw [← List.append_assoc, state_snoc, (advance_of_not_goTarget ih.2.2 d).1,
-          (advance_of_not_goTarget ih.2.2 d).2]
-        refine ⟨by simp [ih.1]; omega, ih.2.1, ?_⟩
-        rw [← (advance_of_not_goTarget ih.2.2 d).1, ← (advance_of_not_goTarget ih.2.2 d).2]
+        have hw' : w.length < c := by simp at hw; omega
+        obtain ⟨h1, h2, h3⟩ := ih hw'
+        have e1 := (advance_of_not_goTarget (bet := bet) h3 d).1
+        have e2 := (advance_of_not_goTarget (bet := bet) h3 d).2
+        rw [← List.append_assoc, state_snoc]
+        refine ⟨by rw [e1, List.length_append, h1]; simp; omega, by rw [e2, h2], ?_⟩
         rw [Bool.eq_false_iff]
         intro hg
         rcases (goTarget_eq_true_iff _).mp hg with hg | hg
-        · rw [(advance_of_not_goTarget ih.2.2 d).2, ih.2.1] at hg
+        · rw [e2, h2] at hg
           exact hg hboth.2
-        · rw [(advance_of_not_goTarget ih.2.2 d).1] at hg
-          have h1 := hg.1
-          simp only [List.length_append, List.length_singleton, ih.1] at h1
-          have hlt : w.length + 1 < c := by simpa using hw
-          rw [Nat.add_assoc, Nat.add_mod, hboth.1, Nat.zero_add, Nat.mod_mod,
-            Nat.mod_eq_of_lt hlt] at h1
+        · have h4 := hg.1
+          rw [e1, List.length_append, h1, List.length_singleton, Nat.add_assoc,
+            add_mod_of_mod_zero hboth.1 (by simp at hw; omega)] at h4
           omega
     refine ⟨?_, fun w hw => ?_⟩
     · simp only [query, h, Bool.cond_false]
@@ -464,24 +457,23 @@ theorem scan_blockRespecting (hc : 0 < c) (side : Bool) (hr : Computable₂ read
       exact oraclePos_add hc side hboth.1 hw
   · -- a target block starts
     have key : ∀ w : List Bool, w.length < c →
-        (state c ready bet (v ++ w)).1 = s.1 ∧
-        (state c ready bet (v ++ w)).2.1.length = s.2.1.length + w.length ∧
+        (state c ready bet (v ++ w)).1 = (state c ready bet v).1 ∧
+        (state c ready bet (v ++ w)).2.1.length = (state c ready bet v).2.1.length + w.length ∧
         goTarget c ready (state c ready bet (v ++ w)) = true := by
       intro w hw
       induction w using List.reverseRecOn with
-      | nil => simpa using h
+      | nil => exact ⟨by simp, by simp, by simpa using h⟩
       | append_singleton w d ih =>
-        have ih := ih (by simp at hw; omega)
-        rw [← List.append_assoc, state_snoc, (advance_of_goTarget ih.2.2 d).1,
-          (advance_of_goTarget ih.2.2 d).2]
-        refine ⟨ih.1, by simp [ih.2.1]; omega, ?_⟩
+        have hw' : w.length < c := by simp at hw; omega
+        obtain ⟨h1, h2, h3⟩ := ih hw'
+        have e1 := (advance_of_goTarget (bet := bet) h3 d).1
+        have e2 := (advance_of_goTarget (bet := bet) h3 d).2
+        rw [← List.append_assoc, state_snoc]
+        refine ⟨by rw [e1, h1], by rw [e2, List.length_append, h2]; simp; omega, ?_⟩
         apply (goTarget_eq_true_iff _).mpr
         left
-        rw [(advance_of_goTarget ih.2.2 d).2]
-        simp only [List.length_append, List.length_singleton, ih.2.1]
-        have hlt : w.length + 1 < c := by simpa using hw
-        rw [Nat.add_assoc, Nat.add_mod, hboth.2, Nat.zero_add, Nat.mod_mod,
-          Nat.mod_eq_of_lt hlt]
+        rw [e2, List.length_append, h2, List.length_singleton, Nat.add_assoc,
+          add_mod_of_mod_zero hboth.2 (by simp at hw; omega)]
         omega
     refine ⟨?_, fun w hw => ?_⟩
     · simp only [query, h, Bool.cond_true]
@@ -491,7 +483,7 @@ theorem scan_blockRespecting (hc : 0 < c) (side : Bool) (hr : Computable₂ read
       exact targetPos_add hc side hboth.2 hw
 
 /-- The capital of the scheduler, fair and nonnegative on every history. -/
-def capital (hr : Computable₂ ready) (hb : Computable₂ bet) : Klr.CapitalProcess where
+def capital (c : ℕ) (hr : Computable₂ ready) (hb : Computable₂ bet) : Klr.CapitalProcess where
   value v := ((state c ready bet v).2.2 : ℝ)
   initial := by simp [initial]
   nonneg := by
@@ -516,11 +508,9 @@ def capital (hr : Computable₂ ready) (hb : Computable₂ bet) : Klr.CapitalPro
 def strategy (hc : 0 < c) (side : Bool) (hr : Computable₂ ready) (hb : Computable₂ bet) :
     BettingStrategy where
   scan := scan hc side hr hb
-  capital := capital hr hb
-  computable_capital := computableRealCapital_of_rat
-    (RationalComputability.primrec_rat_numDen.to_comp.comp
-      ((Computable.snd.comp Computable.snd).comp (computable_state hr hb)) |>
-      RationalComputability.computable_rat_of_numDen)
+  capital := capital c hr hb
+  computable_capital := computableRealCapital_of_rat (d := fun v => (state c ready bet v).2.2)
+    ((Computable.snd.comp Computable.snd).comp (computable_state (c := c) hr hb))
 
 /-! ### The run on an actual input -/
 
@@ -567,8 +557,8 @@ theorem capital_step (C Qv qv : ℚ) (hQ : 0 < Qv) (hC : C = Qv) (b : Bool) :
     C * PartialBetting.factor (qv / Qv) b = Qv + answerSign b * qv := by
   subst hC
   have hQ' : C ≠ 0 := ne_of_gt hQ
-  cases b <;> simp only [PartialBetting.factor, answerSign, Bool.false_eq_true, if_false,
-    if_true] <;> field_simp <;> ring
+  cases b <;> simp only [PartialBetting.factor, answerSign, Bool.false_eq_true, ite_false,
+    ite_true] <;> field_simp <;> ring
 
 /-- Along the actual input, certified stakes reproduce a reserve capital exactly. -/
 theorem run_capital_eq (hc : 0 < c) (side : Bool) (hr : Computable₂ ready)
@@ -668,8 +658,7 @@ theorem reaches_target_length (hc : 0 < c) (side : Bool) (hr : Computable₂ rea
     · have hg : goTarget c ready (run hc side hr hb X t) = true :=
         (goTarget_eq_true_iff _).mpr (Or.inl hT0)
       refine ⟨t + 1, ?_⟩
-      rw [run_succ, (advance_of_goTarget hg _).2]
-      simp
+      rw [run_succ, (advance_of_goTarget hg _).2, List.length_append, List.length_singleton]
   induction n with
   | zero => exact ⟨0, rfl⟩
   | succ n ih =>

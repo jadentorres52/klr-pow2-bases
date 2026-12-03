@@ -2,7 +2,7 @@ module
 
 public import Klr.MartinLof
 public import Klr.ComputableNonrandom
-public import Klr.PoolAdvice
+public import Klr.PoolAdviceMeasure
 
 /-!
 # Nonrandomness passes from a computable subsequence to the whole sequence

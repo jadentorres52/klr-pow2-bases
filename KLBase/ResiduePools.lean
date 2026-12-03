@@ -3,7 +3,7 @@ module
 public import Klr.PoolConstruction
 public import Klr.StageReconstruction
 public import Klr.ParityPools
-public import KLBase.BlockRespecting
+public import KLBase.BlockReads
 
 /-!
 # Common Borel partitions for pools in two adjacent residue classes

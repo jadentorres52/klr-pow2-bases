@@ -1,7 +1,8 @@
 module
 
 public import KLBase.Statement
-public import Klr.PoolAdviceComputable
+public import Klr.SparseSearchRank
+public import Klr.Betting
 
 /-!
 # Bits, digits, and grouping binary words into base-`2^a` digits
@@ -87,15 +88,15 @@ theorem bitsOf_bitsVal (l : List Bool) : bitsOf l.length (bitsVal l) = l := by
     have hP : 0 < 2 ^ l.length := by positivity
     rw [List.length_cons, bitsOf_succ, bitsVal_cons]
     cases b
-    · simp only [Bool.false_eq_true, if_false, Nat.zero_add, Nat.div_eq_of_lt hlt,
+    · simp only [Bool.false_eq_true, ite_false, Nat.zero_add, Nat.div_eq_of_lt hlt,
         Nat.zero_mod, ih]
-      decide
-    · simp only [if_true]
+      simp
+    · simp only [ite_true]
       have hd : (2 ^ l.length + bitsVal l) / 2 ^ l.length = 1 := by
         rw [Nat.add_comm, Nat.add_div_right _ hP, Nat.div_eq_of_lt hlt]
       rw [hd, show 2 ^ l.length + bitsVal l = bitsVal l + 2 ^ l.length * 1 by ring,
         bitsOf_add_mul, ih]
-      decide
+      simp
 
 /-! ### Digits -/
 
@@ -184,7 +185,7 @@ theorem primrec_bitsVal : Primrec bitsVal := by
 theorem primrec_toDigit (a : ℕ) : Primrec (toDigit a) := by
   have hv : Primrec (fun w : List Bool => bitsVal w % 2 ^ a) :=
     Primrec.nat_mod.comp primrec_bitsVal (Primrec.const (2 ^ a))
-  exact (Primrec.subtype_mk hv).of_eq fun w => rfl
+  exact Primrec.fin_val_iff.mp hv
 
 theorem primrec_digitBits (a : ℕ) : Primrec (digitBits a) := by
   let table : List (ℕ × ℕ) := (List.range a).reverse.map fun j => (j, 2 ^ j)
@@ -263,6 +264,7 @@ theorem pack_unpack_append (ha : 0 < a) (v : List (Fin (2 ^ a))) (w : List Bool)
     · rw [List.getElem_append_left hk, take_drop_unpack_append v w hk, toDigit_digitBits]
     · push Not at hk
       have hk' : k - v.length < (pack a w).length := by
+        rw [length_pack]
         simp only [List.length_append, length_pack] at hk₂
         omega
       rw [List.getElem_append_right hk]
@@ -309,9 +311,8 @@ theorem take_unpack (v : List (Fin (2 ^ a))) (n : ℕ) :
     | zero => simp
     | succ n =>
       rw [show a * (n + 1) = (digitBits a d).length + a * n by simp; ring, unpack_cons,
-        List.take_append, List.take_of_length_le (by simp), ih, List.take_succ_cons,
-        unpack_cons]
-      simp
+        List.take_append, List.take_of_length_le (by simp), Nat.add_sub_cancel_left, ih,
+        List.take_succ_cons, unpack_cons]
 
 theorem pack_take (ha : 0 < a) (v : List Bool) (n : ℕ) :
     pack a (v.take n) = (pack a v).take (n / a) := by
@@ -362,8 +363,27 @@ theorem computable_pack (a : ℕ) : Computable (pack a) := by
 /-! ### Sums over digits and over words -/
 
 open Klr.SparseSearch in
+theorem nodup_words (n : ℕ) : (words n).Nodup := by
+  induction n with
+  | zero => simp [words]
+  | succ n ih =>
+    apply List.Nodup.append (ih.map (fun _ _ h => List.cons.inj h |>.2))
+      (ih.map (fun _ _ h => List.cons.inj h |>.2))
+    intro s hs ht
+    obtain ⟨u, _, hu⟩ := List.mem_map.mp hs
+    obtain ⟨w, _, hw⟩ := List.mem_map.mp ht
+    rw [← hu] at hw
+    exact Bool.false_ne_true (List.cons.inj hw |>.1).symm
+
+open Klr.SparseSearch in
+@[simp] theorem length_words (n : ℕ) : (words n).length = 2 ^ n := by
+  induction n with
+  | zero => simp [words]
+  | succ n ih => simp [words, ih, pow_succ]; omega
+
+open Klr.SparseSearch in
 theorem nodup_map_toDigit_words (a : ℕ) : ((words a).map (toDigit a)).Nodup := by
-  apply List.Nodup.map_on _ (PoolAdvice.nodup_words a)
+  apply List.Nodup.map_on _ (nodup_words a)
   intro w hw u hu h
   exact toDigit_inj ((mem_words_iff a w).mp hw) ((mem_words_iff a u).mp hu) h
 

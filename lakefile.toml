@@ -1,7 +1,7 @@
 name = "klr"
 version = "0.1.0"
 keywords = ["math", "computability", "algorithmic-randomness", "probability"]
-defaultTargets = ["Klr"]
+defaultTargets = ["Klr", "KLBase"]
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`

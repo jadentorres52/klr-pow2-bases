@@ -62,7 +62,8 @@ theorem getD_unpack (v : List (Fin (2 ^ a))) {i j : ℕ} (hi : i < v.length) (hj
     (unpack a v).getD (a * i + j) false = (digitBits a (v[i]'hi)).getD j false := by
   have h := take_drop_unpack_append v [] hi
   simp only [List.append_nil] at h
-  rw [← h, List.getD_take hj, List.getD_drop]
+  rw [← h]
+  simp [List.getD_eq_getElem?_getD, hj, List.getElem?_drop]
 
 theorem baseView_mem_cylinder_iff (ha : 0 < a) (X : Cantor) (v : List (Fin (2 ^ a))) :
     baseView a X ∈ cylinder v ↔ X ∈ Klr.cylinder (unpack a v) := by
@@ -171,10 +172,8 @@ theorem map_digitOfBlock (ha : 0 < a) :
   rw [Measure.map_apply (measurable_digitOfBlock a) (MeasurableSet.of_discrete),
     digitOfBlock_preimage_singleton ha, Measure.infinitePi_singleton_of_fintype]
   simp only [fairBit_singleton, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-  simp only [digitMeasure, Measure.smul_apply, Measure.count_singleton, smul_eq_mul, mul_one]
-  rw [ENNReal.div_pow, one_pow, one_div]
-  push_cast
-  rfl
+  simp only [digitMeasure, smul_apply, Measure.count_singleton, smul_eq_mul, mul_one]
+  rw [one_div, ← ENNReal.inv_pow, Nat.cast_pow, Nat.cast_ofNat]
 
 /-- **Measure preservation.** The base view carries fair-coin measure to the
 uniform measure on `ℕ → Fin (2^a)`. -/
@@ -223,9 +222,10 @@ theorem mlRandom_baseView_of_martinLofRandom (ha : 0 < a) {X : Cantor}
     (hX : MartinLofRandom X) : MLRandom (2 ^ a) (baseView a X) := by
   intro U hU hbound
   obtain ⟨W, hW, hUW⟩ := hU
-  have hV : IsUniformlyEffectivelyOpen (fun n => baseView a ⁻¹' U n) := by
+  have hV : Klr.IsUniformlyEffectivelyOpen (fun n => baseView a ⁻¹' U n) := by
     refine ⟨fun p => W (p.1, pack a p.2),
       hW.comp (Computable.fst.pair ((computable_pack a).comp Computable.snd)), fun n => ?_⟩
+    change baseView a ⁻¹' U n = cylinderUnion (fun s => W (n, pack a s))
     rw [hUW n]
     exact baseView_preimage_union ha (fun v => W (n, v))
   have hVbound : ∀ n, fairCoin (baseView a ⁻¹' U n) ≤ (1 / 2 : ℝ≥0∞) ^ n := by
@@ -263,8 +263,11 @@ theorem martinLofRandom_of_mlRandom_baseView (ha : 0 < a) {X : Cantor}
       apply Splitting.event_subset T.code n (a * v.length)
       change Splitting.accepts T.code n (a * v.length)
         (ScanRule.inputPrefix X' (a * v.length)) = true
-      rwa [← length_unpack, (PoolAdvice.inputPrefix_eq_iff_mem_cylinder X' _ (unpack a v)
-        rfl).mpr hc]
+      have hpx : ScanRule.inputPrefix X' (a * v.length) = unpack a v := by
+        rw [← length_unpack]
+        exact (PoolAdvice.inputPrefix_eq_iff_mem_cylinder X' _ (unpack a v) rfl).mpr hc
+      rw [hpx]
+      exact hv
     · intro hX'
       obtain ⟨t, ht⟩ := (Splitting.mem_programOpen_iff T.code n X').mp hX'
       have ht' := Splitting.event_mono T.code n (show t ≤ a * t from Nat.le_mul_of_pos_left t ha) ht

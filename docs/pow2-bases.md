@@ -30,11 +30,11 @@ imports only Mathlib.
 1. **Bridge** (`Bridge.lean`). `KLRandom (2^a) (baseView a X)` iff no
    *block-respecting* binary strategy succeeds on `X`: one that, whenever it has
    read a multiple of `a` bits, starts an aligned block of `a` positions and reads it
-   in order. A `2^a`-way fair bet is split into `a` conditional binary bets; a
+   in order (`BlockRespecting.lean`). A `2^a`-way fair bet is split into `a` conditional binary bets; a
    block-respecting strategy observed at block ends is a `2^a`-ary strategy, and its
    capital grows by at most `2^(a-1)` inside a block.
 2. **Easy direction.** If `a ∣ c`, a `c`-block-respecting scan is `a`-block-respecting.
-3. **Construction** (`ResiduePools`, `ResidueDescription`, `ResidueConstruction`).
+3. **Construction** (`BlockReads`, `ResiduePools`, `ResidueDescription`, `ResidueConstruction`).
    For `a ∤ c` put `M = 2ac`, `r = c - 1`. Positions `k ≡ r (mod M)` share their
    `a`-block with `k + 1`. The Liu–Meng construction, as formalized in klr with an
    arbitrary per-stage coordinate predicate, is run against all `a`-block-respecting

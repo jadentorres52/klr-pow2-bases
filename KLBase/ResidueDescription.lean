@@ -2,7 +2,6 @@ module
 
 public import Klr.AffineDescription
 public import Klr.StageCodeSearch
-public import Klr.ParityDescription
 
 /-!
 # Affine-description tests on a residue class of coordinates

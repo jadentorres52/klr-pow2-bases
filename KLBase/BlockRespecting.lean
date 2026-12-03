@@ -1,6 +1,5 @@
 module
 
-public import Klr.PoolQuery
 public import Klr.PairRespecting
 
 /-!
@@ -91,15 +90,14 @@ theorem BlockRespecting.of_dvd {a c : ℕ} (hc : 0 < c) (hac : a ∣ c) {π : Kl
     obtain ⟨m, hm⟩ := Nat.dvd_of_mod_eq_zero hxa
     rw [hk] at hxlt ⊢
     rw [hm] at hxlt ⊢
-    have : m < k := Nat.lt_of_mul_lt_mul_left hxlt
-    have : a * m + a = a * (m + 1) := by ring
-    rw [this]
-    exact Nat.mul_le_mul_left a this
+    have hmk : m < k := Nat.lt_of_mul_lt_mul_left hxlt
+    calc a * m + a = a * (m + 1) := by ring
+      _ ≤ a * k := Nat.mul_le_mul_left a hmk
   refine ⟨?_, fun w hw => ?_⟩
-  · rw [hqv]
-    have h1 : π.query u % a = 0 := Nat.mod_eq_zero_of_dvd
-      ((Nat.dvd_of_mod_eq_zero hq).trans' hac)
-    omega
+  · have h1 : π.query u % a = 0 :=
+      Nat.mod_eq_zero_of_dvd (dvd_trans hac (Nat.dvd_of_mod_eq_zero hq))
+    rw [hqv, Nat.add_mod, h1, hxa]
+    simp
   · rw [hqv, ← huv, List.append_assoc, hblock (x ++ w) (by simp; omega)]
     simp only [List.length_append]
     omega
@@ -119,51 +117,5 @@ theorem inputPrefix_add (Z : Cantor) (t j : ℕ) :
       ScanRule.inputPrefix Z t ++ (List.range j).map fun i => Z (t + i) := by
   simp [ScanRule.inputPrefix, List.range_add, List.map_map, Function.comp_def]
 
-namespace BlockRespecting
-
-variable {a : ℕ} {π : Klr.ScanRule}
-
-theorem query_inputPrefix (h : BlockRespecting a π) (ha : 0 < a) (Z : Cantor) (t : ℕ) :
-    π.query (ScanRule.inputPrefix Z (a * (t / a))) % a = 0 ∧
-      π.query (ScanRule.inputPrefix Z t) =
-        π.query (ScanRule.inputPrefix Z (a * (t / a))) + t % a := by
-  have hl : (ScanRule.inputPrefix Z (a * (t / a))).length % a = 0 := by
-    simp [ScanRule.inputPrefix, Nat.mul_mod_right]
-  obtain ⟨h0, h1⟩ := h _ hl
-  refine ⟨h0, ?_⟩
-  have ht : t = a * (t / a) + t % a := (Nat.div_add_mod t a).symm
-  conv_lhs => rw [ht, inputPrefix_add]
-  rw [h1 _ (by simp; exact Nat.mod_lt _ ha)]
-  simp
-
-/-- A block-respecting scan eventually reads a position exactly when it
-eventually reads any other position of the same block. -/
-theorem reads_iff (h : BlockRespecting a π) (ha : 0 < a) {k k' : ℕ} (hk : k / a = k' / a)
-    (Z : Cantor) : PoolQuery.Reads π k Z ↔ PoolQuery.Reads π k' Z := by
-  have key : ∀ {k k' : ℕ}, k / a = k' / a → PoolQuery.Reads π k Z → PoolQuery.Reads π k' Z := by
-    intro k k' hk ⟨t, ht⟩
-    obtain ⟨h0, h1⟩ := h.query_inputPrefix ha Z t
-    set B := π.query (ScanRule.inputPrefix Z (a * (t / a))) with hB
-    change π.query (ScanRule.inputPrefix Z t) = k at ht
-    have hkB : k = B + t % a := by rw [← ht, h1]
-    have hBk : B / a = k / a := by
-      rw [hkB, Nat.add_div_of_dvd_right (Nat.dvd_of_mod_eq_zero h0), Nat.div_eq_of_lt
-        (Nat.mod_lt _ ha), Nat.add_zero]
-    have hk'B : k' = B + k' % a := by
-      have := Nat.div_add_mod k' a
-      have := Nat.div_add_mod B a
-      rw [hk, ← hBk] at *
-      omega
-    refine ⟨a * (t / a) + k' % a, ?_⟩
-    obtain ⟨h0', h1'⟩ := h.query_inputPrefix ha Z (a * (t / a) + k' % a)
-    have hd : (a * (t / a) + k' % a) / a = t / a := by
-      rw [Nat.mul_add_div ha, Nat.div_eq_of_lt (Nat.mod_lt _ ha), Nat.add_zero]
-    have hm : (a * (t / a) + k' % a) % a = k' % a := by
-      rw [Nat.mul_add_mod, Nat.mod_mod]
-    change π.query (ScanRule.inputPrefix Z (a * (t / a) + k' % a)) = k'
-    rw [h1', hd, hm, ← hB, ← hk'B]
-  exact ⟨key hk, key hk.symm⟩
-
-end BlockRespecting
 
 end KLBase

@@ -3,6 +3,8 @@ module
 public import KLBase.QAry
 public import KLBase.Digits
 public import KLBase.BlockRespecting
+public import Klr.ComputableRational
+public import Klr.PoolAdviceComputable
 
 /-!
 # Base-`2^a` KL randomness is block-respecting binary KL randomness
@@ -73,7 +75,7 @@ theorem toBinary_query_unpack_append (ha : 0 < a) (π : ScanRule (2 ^ a))
     (π.toBinary ha).query (unpack a v ++ w) = a * π.query v + w.length := by
   change a * π.query (pack a (unpack a v ++ w)) + (unpack a v ++ w).length % a = _
   rw [pack_unpack_append_short ha v hw]
-  simp [Nat.mul_add_mod, Nat.mod_eq_of_lt hw]
+  simp [Nat.mod_eq_of_lt hw]
 
 theorem toBinary_blockRespecting (ha : 0 < a) (π : ScanRule (2 ^ a)) :
     BlockRespecting a (π.toBinary ha) := by
@@ -129,10 +131,10 @@ noncomputable def splitValue (a : ℕ) {α : Type*} [DivisionRing α]
 theorem splitValue_unpack (ha : 0 < a) {α : Type*} [DivisionRing α]
     (d : List (Fin (2 ^ a)) → α) (u : List (Fin (2 ^ a))) :
     splitValue a d (unpack a u) = d u := by
-  have hr : rest a (unpack a u).length = 0 := by
-    rw [length_unpack, ← Nat.add_zero (a * u.length), rest_mul_add ha _ _ ha]
+  have hr : rest a (a * u.length) = 0 := by
+    rw [← Nat.add_zero (a * u.length), rest_mul_add ha _ _ ha]
     simp
-  simp [splitValue, hr, words, pack_unpack ha]
+  simp [splitValue, length_unpack, hr, words, pack_unpack ha]
 
 theorem splitValue_nonneg (d : List (Fin (2 ^ a)) → ℝ) (hd : ∀ v, 0 ≤ d v) (v : List Bool) :
     0 ≤ splitValue a d v := by
@@ -149,7 +151,7 @@ theorem splitValue_fair (ha : 0 < a) (d : CapitalProcess (2 ^ a)) (v : List Bool
   obtain ⟨u, w, rfl, hw⟩ := exists_unpack_append ha v
   have hlen : (unpack a u ++ w).length = a * u.length + w.length := by simp
   have hlen' (b : Bool) : (unpack a u ++ w ++ [b]).length = a * u.length + w.length + 1 := by
-    simp
+    rw [List.length_append, List.length_append, length_unpack, List.length_singleton]
   have hr' : rest a (a * u.length + w.length + 1) + 1 = a - w.length :=
     rest_succ_mul_add ha _ _ hw
   set r := rest a (a * u.length + w.length + 1) with hr
@@ -186,7 +188,7 @@ theorem splitValue_fair (ha : 0 < a) (d : CapitalProcess (2 ^ a)) (v : List Bool
       (show (2 : ℝ) ^ r * 2 * d.value u = 2 ^ r * (2 * d.value u) by ring))
     linarith
   · have hrv : rest a (unpack a u ++ w).length = r + 1 := by
-      rw [hlen, rest_mul_add ha _ _ hw, if_neg hw0]
+      rw [hlen, rest_mul_add ha _ _ hw, ite_eq_right_iff.mpr (fun h => absurd h hw0)]
       omega
     have hv : splitValue a d.value (unpack a u ++ w) =
         ((words (r + 1)).map fun x => d.value (pack a (unpack a u ++ w ++ x))).sum /
@@ -195,7 +197,6 @@ theorem splitValue_fair (ha : 0 < a) (d : CapitalProcess (2 ^ a)) (v : List Bool
     rw [hv, hsum, pow_succ]
     have h2 : (2 : ℝ) ^ r ≠ 0 := by positivity
     field_simp
-    ring
 
 namespace CapitalProcess
 
@@ -239,6 +240,21 @@ theorem computable_splitValue {r : List (Fin (2 ^ a)) → ℕ → ℚ}
     simp only [PoolAdvice.length_words, Nat.cast_pow, Nat.cast_ofNat]
   exact (RationalComputability.primrec_rat_div.to_comp.comp hs hd).of_eq fun p => rfl
 
+theorem abs_sum_map_sub_le {β : Type*} (l : List β) (f g : β → ℝ) (ε : ℝ)
+    (h : ∀ x ∈ l, |f x - g x| ≤ ε) :
+    |(l.map f).sum - (l.map g).sum| ≤ l.length * ε := by
+  induction l with
+  | nil => simp
+  | cons x l ih =>
+    simp only [List.map_cons, List.sum_cons, List.length_cons]
+    have hx := h x (by simp)
+    have hl := ih (fun y hy => h y (by simp [hy]))
+    calc |f x + (l.map f).sum - (g x + (l.map g).sum)|
+        = |(f x - g x) + ((l.map f).sum - (l.map g).sum)| := by ring_nf
+      _ ≤ |f x - g x| + |(l.map f).sum - (l.map g).sum| := abs_add_le _ _
+      _ ≤ ε + l.length * ε := add_le_add hx hl
+      _ = ((l.length + 1 : ℕ) : ℝ) * ε := by push_cast; ring
+
 theorem ComputableRealCapital.toBinary {d : List (Fin (2 ^ a)) → ℝ}
     (hd : ComputableRealCapital d) : Klr.ComputableRealCapital (splitValue a d) := by
   obtain ⟨r, hr, herr⟩ := hd
@@ -248,19 +264,14 @@ theorem ComputableRealCapital.toBinary {d : List (Fin (2 ^ a)) → ℝ}
   · intro v n
     rw [splitValue_rat_cast]
     unfold splitValue
-    rw [← sub_div, ← List.sum_map_sub, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ _)]
-    rw [div_le_iff₀ (by positivity)]
-    calc |((words (rest a v.length)).map fun w =>
-            (r (pack a (v ++ w)) n : ℝ) - d (pack a (v ++ w))).sum|
-        ≤ ((words (rest a v.length)).map fun w =>
-            |(r (pack a (v ++ w)) n : ℝ) - d (pack a (v ++ w))|).sum := by
-          simpa [List.map_map, Function.comp_def] using List.abs_sum_le_sum_abs _
-      _ ≤ ((words (rest a v.length)).map fun _ => (1 / 2 : ℝ) ^ n).sum := by
-          apply List.sum_le_sum
-          intro w _
-          exact herr _ n
-      _ = (1 / 2 : ℝ) ^ n * 2 ^ rest a v.length := by
-          simp [PoolAdvice.length_words, mul_comm]
+    rw [← sub_div, abs_div, abs_of_pos (by positivity : (0 : ℝ) < 2 ^ _),
+      div_le_iff₀ (by positivity)]
+    have h := abs_sum_map_sub_le (words (rest a v.length))
+      (fun w => (r (pack a (v ++ w)) n : ℝ)) (fun w => d (pack a (v ++ w))) ((1 / 2 : ℝ) ^ n)
+      (fun w _ => herr _ n)
+    rw [length_words] at h
+    push_cast at h
+    linarith
 
 namespace Strategy
 
@@ -354,7 +365,9 @@ theorem computableRealCapital_ofBinary {d : List Bool → ℝ}
     ComputableRealCapital (fun v : List (Fin (2 ^ a)) => d (unpack a v)) := by
   obtain ⟨r, hr, herr⟩ := hd
   refine ⟨fun v n => r (unpack a v) n, ?_, fun v n => herr (unpack a v) n⟩
-  exact hr.comp (((computable_unpack a).comp Computable.fst).pair Computable.snd)
+  have hp := ((computable_unpack a).comp (Computable.fst (α := List (Fin (2 ^ a))) (β := ℕ))).pair
+    (Computable.snd (α := List (Fin (2 ^ a))) (β := ℕ))
+  exact (hr.comp hp).of_eq fun _ => rfl
 
 /-- The base-`2^a` strategy of a block-respecting binary strategy. -/
 noncomputable def ofBinary (ha : 0 < a) (s : Klr.BettingStrategy)
