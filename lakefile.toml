@@ -26,3 +26,7 @@ name = "Challenge"
 
 [[lean_lib]]
 name = "Solution"
+
+# Powers-of-two base dependence of KL randomness (Question 11.9, powers of two).
+[[lean_lib]]
+name = "KLBase"
