@@ -5,6 +5,7 @@ public import KLBase.MLBridge
 public import KLBase.Selection
 public import KLBase.Main
 public import Klr.MLImpliesKL
+public import Klr.BaseFour
 
 /-!
 # Sanity checks on the definitions of `KLBase.Statement`
@@ -39,7 +40,7 @@ theorem monotoneScan_transcript {q : ℕ} (Y : ℕ → Fin q) (n : ℕ) :
   induction n with
   | zero => rfl
   | succ n ih =>
-    rw [ScanRule.transcript_succ, ih]
+    rw [KLBase.ScanRule.transcript_succ, ih]
     simp [monotoneScan, List.range_succ]
 
 theorem computable_natPow_rat (q : ℕ) : Computable (fun n : ℕ => (q : ℚ) ^ n) := by
@@ -56,31 +57,38 @@ theorem computable_natPow_rat (q : ℕ) : Computable (fun n : ℕ => (q : ℚ) ^
 def predictValue {q : ℕ} (Y : ℕ → Fin q) (v : List (Fin q)) : ℚ :=
   if v = (List.range v.length).map Y then (q : ℚ) ^ v.length else 0
 
+theorem snoc_eq_map_range_iff {q : ℕ} (Y : ℕ → Fin q) (v : List (Fin q)) (d : Fin q) :
+    v ++ [d] = (List.range (v ++ [d]).length).map Y ↔
+      v = (List.range v.length).map Y ∧ d = Y v.length := by
+  rw [List.length_append, List.length_singleton, List.range_succ, List.map_append,
+    List.map_singleton]
+  constructor
+  · intro h
+    exact ⟨List.append_inj_left' h (by simp), by simpa using List.append_inj_right' h (by simp)⟩
+  · rintro ⟨h1, rfl⟩
+    rw [← h1]
+
 theorem predictValue_fair {q : ℕ} (Y : ℕ → Fin q) (v : List (Fin q)) :
     ∑ d : Fin q, predictValue Y (v ++ [d]) = q * predictValue Y v := by
   classical
-  have hsnoc : ∀ d : Fin q, (v ++ [d] = (List.range (v ++ [d]).length).map Y) ↔
-      (v = (List.range v.length).map Y ∧ d = Y v.length) := by
-    intro d
-    simp only [List.length_append, List.length_singleton, List.range_succ, List.map_append,
-      List.map_singleton]
-    constructor
-    · intro h
-      exact ⟨List.append_inj_left' h (by simp), by simpa using List.append_inj_right' h (by simp)⟩
-    · rintro ⟨h1, h2⟩
-      rw [← h1, h2]
   by_cases hv : v = (List.range v.length).map Y
-  · rw [Finset.sum_eq_single (Y v.length)]
-    · simp only [predictValue, hsnoc, hv, true_and, if_true, List.length_append,
-        List.length_singleton, pow_succ]
-      ring
-    · intro d _ hd
-      simp only [predictValue, hsnoc, hd, and_false, if_false]
-    · simp
-  · rw [Finset.sum_eq_zero]
-    · simp [predictValue, hv]
-    · intro d _
-      simp [predictValue, hsnoc, hv]
+  · have hval : predictValue Y v = (q : ℚ) ^ v.length := if_pos hv
+    have hd : ∀ d : Fin q, predictValue Y (v ++ [d]) =
+        if d = Y v.length then (q : ℚ) ^ (v.length + 1) else 0 := by
+      intro d
+      unfold predictValue
+      by_cases hdY : d = Y v.length
+      · rw [if_pos ((snoc_eq_map_range_iff Y v d).mpr ⟨hv, hdY⟩), if_pos hdY]
+        simp
+      · rw [if_neg (fun h => hdY ((snoc_eq_map_range_iff Y v d).mp h).2), if_neg hdY]
+    rw [Finset.sum_congr rfl (fun d _ => hd d), hval]
+    simp [pow_succ, mul_comm]
+  · have hval : predictValue Y v = 0 := if_neg hv
+    have hd : ∀ d : Fin q, predictValue Y (v ++ [d]) = 0 := by
+      intro d
+      unfold predictValue
+      rw [if_neg (fun h => hv ((snoc_eq_map_range_iff Y v d).mp h).1)]
+    simp [hval, hd]
 
 theorem computable_predictValue {q : ℕ} {Y : ℕ → Fin q} (hY : Computable Y) :
     Computable (predictValue Y) := by
@@ -118,7 +126,11 @@ theorem not_klRandom_of_computable {q : ℕ} (hq : 2 ≤ q) {Y : ℕ → Fin q} 
   refine ⟨n, ?_⟩
   change bound < (predictValue Y ((monotoneScan q).transcript Y n) : ℝ)
   rw [monotoneScan_transcript]
-  simp only [predictValue, List.length_map, List.length_range, if_true]
+  have hp : predictValue Y ((List.range n).map Y) = (q : ℚ) ^ n := by
+    unfold predictValue
+    rw [if_pos (by simp)]
+    simp
+  rw [hp]
   exact_mod_cast hn
 
 /-! ### Martin-Löf random sequences exist -/

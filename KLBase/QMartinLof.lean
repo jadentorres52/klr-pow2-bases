@@ -201,7 +201,7 @@ theorem mem_finiteHit_of_prefix (d : CapitalProcess q) (π : ScanRule q) (a : �
       obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk0
       let b := Y (π.query v)
       have hvb : π.transcript Y (v ++ [b]).length = v ++ [b] := by
-        simp [ScanRule.transcript_succ, hv, b]
+        simp [KLBase.ScanRule.transcript_succ, hv, b]
       have hb : Y ∈ d.finiteHit π a (v ++ [b]) n := by
         apply ih (v ++ [b]) hvb
         refine ⟨j, by omega, ?_⟩

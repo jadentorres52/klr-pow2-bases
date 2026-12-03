@@ -93,15 +93,15 @@ theorem baseView_mem_cylinder_iff (ha : 0 < a) (X : Cantor) (v : List (Fin (2 ^ 
         rw [h (a * i + j) hp, getD_unpack v hi hj', List.getD_eq_getElem _ _ (by simpa using hj')]
     rw [hw, toDigit_digitBits]
 
-theorem cylinder_eq_pi {q : ℕ} (v : List (Fin q)) :
+theorem qcylinder_eq_pi {q : ℕ} (v : List (Fin q)) :
     cylinder v = Set.pi (Finset.range v.length : Set ℕ)
       (fun i => {d | ∀ h : i < v.length, d = v[i]}) := by
   ext Y
   simp only [cylinder, Set.mem_setOf_eq, Set.mem_pi, Finset.coe_range, Set.mem_Iio]
   exact ⟨fun h i hi h' => h i h', fun h i hi => h i hi hi⟩
 
-theorem measurableSet_cylinder {q : ℕ} (v : List (Fin q)) : MeasurableSet (cylinder v) := by
-  rw [cylinder_eq_pi]
+theorem measurableSet_qcylinder {q : ℕ} (v : List (Fin q)) : MeasurableSet (cylinder v) := by
+  rw [qcylinder_eq_pi]
   exact MeasurableSet.pi (Set.to_countable _) (fun _ _ => MeasurableSet.of_discrete)
 
 theorem measurableSet_union_cylinders {q : ℕ} (W : List (Fin q) → Prop) :
@@ -110,7 +110,7 @@ theorem measurableSet_union_cylinders {q : ℕ} (W : List (Fin q) → Prop) :
     ext Y
     simp
   rw [h]
-  exact MeasurableSet.iUnion fun v => MeasurableSet.iUnion fun _ => measurableSet_cylinder v
+  exact MeasurableSet.iUnion fun v => MeasurableSet.iUnion fun _ => measurableSet_qcylinder v
 
 /-! ### The base view preserves measure -/
 

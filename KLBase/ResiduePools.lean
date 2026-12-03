@@ -81,7 +81,7 @@ theorem limsup_gt_half (hr : r < M) (π : ℕ → Klr.ScanRule) :
   obtain ⟨z, hz⟩ := Pool.exists_weighted_query_upper_cutoff (augmented hr π)
     (show (0 : ℝ) < 1 / 8 by norm_num)
   have hM : 0 < M := lt_of_le_of_lt (Nat.zero_le _) hr
-  have hzle : z ≤ r + M * z := by nlinarith
+  have hzle : z ≤ r + M * z := le_add_left (Nat.le_mul_of_pos_left z hM)
   have hu := hz (r + M * z) hzle
   have hl := weighted_residue_lower hr π (k := r + M * z)
     (by rw [Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hr])

@@ -5,6 +5,7 @@ public import KLBase.Bridge
 public import KLBase.BlockSplitting
 public import KLBase.ResidueConstruction
 public import KLBase.Selection
+public import KLBase.MLBridge
 
 /-!
 # Base dependence of KL randomness for powers of two
@@ -120,6 +121,54 @@ theorem exists_separation_of_not_dvd {a c : ℕ} (ha : 0 < a) (hc : 0 < c) (hac 
       exact Nat.mul_lt_mul_of_pos_left hst (Nat.mul_pos ha hc)
     · rw [target_true_residue hc X]
       exact h1
+
+/-! ### The splitting theorem over the alphabet `Fin (2^c)` -/
+
+theorem baseView_target_false {c : ℕ} (hc : 0 < c) (X : Cantor) (n : ℕ) :
+    baseView c (BlockScheduler.target c false X) n = baseView c X (2 * n) := by
+  rw [baseView_eq_toDigit, baseView_eq_toDigit]
+  congr 1
+  unfold window
+  apply List.map_congr_left
+  intro j hj
+  have hj' : j < c := List.mem_range.mp hj
+  simp only [BlockScheduler.target, BlockScheduler.targetPos]
+  congr 1
+  rw [Nat.mul_add_div hc, Nat.div_eq_of_lt hj', Nat.mul_add_mod, Nat.mod_eq_of_lt hj']
+  simp only [Bool.false_eq_true, ite_false]
+  ring
+
+theorem baseView_target_true {c : ℕ} (hc : 0 < c) (X : Cantor) (n : ℕ) :
+    baseView c (BlockScheduler.target c true X) n = baseView c X (2 * n + 1) := by
+  rw [baseView_eq_toDigit, baseView_eq_toDigit]
+  congr 1
+  unfold window
+  apply List.map_congr_left
+  intro j hj
+  have hj' : j < c := List.mem_range.mp hj
+  simp only [BlockScheduler.target, BlockScheduler.targetPos]
+  congr 1
+  rw [Nat.mul_add_div hc, Nat.div_eq_of_lt hj', Nat.mul_add_mod, Nat.mod_eq_of_lt hj']
+  simp only [ite_true]
+  ring
+
+/-- **Splitting theorem over a `2^c`-letter alphabet** (even/odd split): if a
+sequence of digits is KL random over `Fin (2^c)`, then its even-indexed or its
+odd-indexed digits form a Martin-Löf random sequence over `Fin (2^c)`. -/
+theorem klRandom_even_or_odd {c : ℕ} (hc : 0 < c) (Y : ℕ → Fin (2 ^ c))
+    (hY : KLRandom (2 ^ c) Y) :
+    MLRandom (2 ^ c) (fun n => Y (2 * n)) ∨ MLRandom (2 ^ c) (fun n => Y (2 * n + 1)) := by
+  set X := unview c Y
+  have hYX : baseView c X = Y := baseView_unview hc Y
+  have h0 : (fun n => Y (2 * n)) = baseView c (BlockScheduler.target c false X) := by
+    funext n
+    rw [baseView_target_false hc, hYX]
+  have h1 : (fun n => Y (2 * n + 1)) = baseView c (BlockScheduler.target c true X) := by
+    funext n
+    rw [baseView_target_true hc, hYX]
+  rw [← hYX, klRandom_baseView_iff hc] at hY
+  rw [h0, h1, mlRandom_baseView_iff hc, mlRandom_baseView_iff hc]
+  exact BlockSplitting.blockRespectingRandom_even_or_odd hc X hY
 
 /-- **Main theorem.** -/
 theorem mainStatement : MainStatement := by

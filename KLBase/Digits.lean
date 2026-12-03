@@ -335,15 +335,18 @@ theorem pack_take (ha : 0 < a) (v : List Bool) (n : ℕ) :
 /-- Every bit word is a sequence of complete digits followed by a short remainder. -/
 theorem exists_unpack_append (ha : 0 < a) (v : List Bool) :
     ∃ u w, v = unpack a u ++ w ∧ w.length < a := by
-  induction h : v.length using Nat.strong_induction_on generalizing v with
-  | _ n ih =>
-    by_cases hv : v.length < a
-    · exact ⟨[], v, by simp, hv⟩
-    · push Not at hv
-      obtain ⟨u, w, hy, hw⟩ := ih (v.drop a).length (by simp; omega) (v.drop a) rfl
-      refine ⟨toDigit a (v.take a) :: u, w, ?_, hw⟩
-      rw [unpack_cons, digitBits_toDigit (by simp; omega), List.append_assoc, ← hy,
-        List.take_append_drop]
+  suffices h : ∀ n (v : List Bool), v.length = n → ∃ u w, v = unpack a u ++ w ∧ w.length < a from
+    h _ v rfl
+  intro n
+  refine Nat.strong_induction_on n ?_
+  intro n ih v hv
+  by_cases hlt : v.length < a
+  · exact ⟨[], v, by simp, hlt⟩
+  · push Not at hlt
+    obtain ⟨u, w, hy, hw⟩ := ih (v.drop a).length (by simp; omega) (v.drop a) rfl
+    refine ⟨toDigit a (v.take a) :: u, w, ?_, hw⟩
+    rw [unpack_cons, digitBits_toDigit (by simp; omega), List.append_assoc, ← hy,
+      List.take_append_drop]
 
 theorem computable_unpack (a : ℕ) : Computable (unpack a) :=
   (Primrec.list_flatten.comp

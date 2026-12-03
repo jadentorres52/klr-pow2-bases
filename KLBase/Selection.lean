@@ -67,22 +67,23 @@ theorem lt_of_lt_sampleLength (hmono : StrictMono e) {N j : ℕ} (hj : j < sampl
 
 theorem sample_inputPrefix (hmono : StrictMono e) (V : Cantor) (k : ℕ) :
     sample e (ScanRule.inputPrefix V (e k)) = ScanRule.inputPrefix (fun n => V (e n)) k := by
+  have hlen : sampleLength e (ScanRule.inputPrefix V (e k)).length = k := by
+    rw [ScanRule.length_inputPrefix, sampleLength_apply hmono]
   unfold sample
-  rw [ScanRule.length_inputPrefix, sampleLength_apply hmono]
-  unfold ScanRule.inputPrefix
+  rw [hlen]
+  change _ = (List.range k).map (fun n => V (e n))
   apply List.map_congr_left
   intro i hi
-  have hi' : i < k := List.mem_range.mp hi
-  exact ScanRule.getD_inputPrefix V (hmono hi')
+  exact ScanRule.getD_inputPrefix V (hmono (List.mem_range.mp hi))
 
 theorem mem_cylinder_sample (hmono : StrictMono e) {V : Cantor} {τ : List Bool}
     (hV : V ∈ cylinder τ) : (fun n => V (e n)) ∈ cylinder (sample e τ) := by
   intro j hj
-  rw [length_sample] at hj
-  have hej := lt_of_lt_sampleLength hmono hj
-  simp only [sample]
-  rw [List.getD_eq_getElem _ _ (by simpa using hj)]
-  simp only [List.getElem_map, List.getElem_range]
+  have hj' : j < sampleLength e τ.length := by simpa using hj
+  have hej := lt_of_lt_sampleLength hmono hj'
+  show V (e j) = (sample e τ).getD j false
+  rw [List.getD_eq_getElem _ _ hj]
+  simp only [sample, List.getElem_map, List.getElem_range]
   exact (mem_cylinder.mp hV) (e j) hej
 
 theorem computable_range_map {α β : Type*} [Primcodable α] [Primcodable β] {n : α → ℕ}

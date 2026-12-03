@@ -52,7 +52,26 @@ Everything is reduced to binary sequences and *block-respecting* binary strategi
 
 ## Lemma tree / sorry counts
 
-(updated as files compile)
+Status 2026-12-03 19:53 UTC: all modules drafted (0 `sorry` in source); none compiled yet —
+Mathlib is still building from source (cache host blocked). Next: compile in dependency order
+Statement → Digits → QAry → BlockRespecting → Bridge → MLBridge → Selection → ResidueDescription →
+ResiduePools → ResidueConstruction → BlockScheduler → BlockSplitting → Main → Audit → QMartinLof.
+
+```
+mainStatement
+├─ (⇐) klRandom_baseView_of_dvd ← Bridge.klRandom_baseView_iff, BlockRespecting.of_dvd
+└─ (⇒) exists_separation_of_not_dvd
+   ├─ ResidueConstruction.exists_blockRespectingRandom_residues_not_martinLofRandom
+   │  ├─ ResiduePools.exists_fixed_partitions_shifted_pools ← BlockRespecting.reads_iff
+   │  ├─ Klr.ConfinedStageConstruction.exists_sequence, Klr.BlockRandomness.ae_not_succeeds
+   │  └─ ResidueDescription.not_martinLofRandom_sel_of_blocks
+   ├─ sharesBlock_of_not_dvd (coordinate lemma, M = 2ac, r = c-1)
+   ├─ Selection.not_martinLofRandom_of_comp
+   ├─ BlockSplitting.not_blockRespectingRandom_of_halves
+   │  └─ BlockScheduler.not_blockRespectingRandom_of_bets + Klr.Splitting.{family,bet,ready,...}
+   └─ Bridge.klRandom_baseView_iff
+milestoneStatement ← exists_separation_of_not_dvd (a,c) = (2,3), (3,2)
+```
 
 ## Approaches tried
 

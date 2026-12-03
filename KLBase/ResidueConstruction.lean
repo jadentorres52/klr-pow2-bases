@@ -94,12 +94,12 @@ theorem exists_blockRespectingRandom_residues_not_martinLofRandom
         _ hprogram X hblocks
       intro n k hk
       have := hres (2 * n) k hk
-      simpa using this
+      omega
     · apply not_martinLofRandom_sel_of_blocks hr B (fun n => 2 * n + 1) (fun n => by omega)
         _ hprogram X hblocks
       intro n k hk
       have := hres (2 * n + 1) k hk
-      simpa [Nat.add_mod] using this
+      omega
   exact hboth.exists
 
 end KLBase.ResidueConstruction

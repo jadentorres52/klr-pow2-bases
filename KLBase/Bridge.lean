@@ -331,7 +331,7 @@ theorem ofBinaryScan_transcript (ha : 0 < a) (π : Klr.ScanRule) (hπ : BlockRes
     have hq : a * (π.query (unpack a v) / a) = π.query (unpack a v) := by
       have := Nat.div_add_mod (π.query (unpack a v)) a
       omega
-    rw [show a * (n + 1) = a * n + a by ring, inner a le_rfl, ScanRule.transcript_succ,
+    rw [show a * (n + 1) = a * n + a by ring, inner a le_rfl, KLBase.ScanRule.transcript_succ,
       unpack_snoc, digitBits_baseView]
     congr 1
     simp only [window]
