@@ -10,7 +10,8 @@ KLBase.mainStatement : KLBase.MainStatement
 
 and the milestone `KLBase.milestoneStatement` (bases 4 and 8 are incomparable).
 All definitions used by the statements are in `KLBase/Statement.lean`, which
-imports only Mathlib.
+imports only Mathlib. A written proof, with a table matching its results to these
+declarations, is in [`paper/klr-pow2-bases.tex`](../paper/klr-pow2-bases.tex).
 
 ## Definitions
 

@@ -1,5 +1,16 @@
 # KL and Martin-Löf randomness
 
+> **This repository extends [klr](https://github.com/bjoernkjoshanssen/klr)
+> (commit `4fbf830`) with the `KLBase` library**, which proves the powers-of-two
+> case of Kjos-Hanssen's Question 11.9: for all `a, c ≥ 1`, KL randomness in base
+> `2^a` implies KL randomness in base `2^c` if and only if `a ∣ c`
+> (`KLBase.mainStatement`; bases 4 and 8 are incomparable, `KLBase.milestoneStatement`).
+> Statements: [KLBase/Statement.lean](KLBase/Statement.lean). Overview:
+> [docs/pow2-bases.md](docs/pow2-bases.md). Status and lemma tree:
+> [PROGRESS.md](PROGRESS.md). Written proof (LaTeX):
+> [paper/klr-pow2-bases.tex](paper/klr-pow2-bases.tex). Check everything with
+> `scripts/check-klbase.sh`. The rest of this README is klr's.
+
 A Lean formalization project investigating Chenghua Liu and Boning Meng,
 [*Separating Kolmogorov–Loveland randomness from Martin-Löf randomness*](https://arxiv.org/abs/2611.31004),
 version 1, 23 November 2026.

@@ -1,0 +1,879 @@
+\documentclass[11pt]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\usepackage{enumitem}
+\usepackage{booktabs}
+\usepackage[margin=1.15in]{geometry}
+\usepackage[hidelinks]{hyperref}
+\usepackage{xurl}
+
+% Unicode symbols appearing in the quoted Lean code (pdfLaTeX).
+\DeclareUnicodeCharacter{2200}{\ensuremath{\forall}}
+\DeclareUnicodeCharacter{2203}{\ensuremath{\exists}}
+\DeclareUnicodeCharacter{2115}{\ensuremath{\mathbb{N}}}
+\DeclareUnicodeCharacter{2264}{\ensuremath{\le}}
+\DeclareUnicodeCharacter{2192}{\ensuremath{\to}}
+\DeclareUnicodeCharacter{2194}{\ensuremath{\leftrightarrow}}
+\DeclareUnicodeCharacter{2223}{\ensuremath{\mid}}
+\DeclareUnicodeCharacter{2227}{\ensuremath{\wedge}}
+\DeclareUnicodeCharacter{00AC}{\ensuremath{\neg}}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\cantor}{2^{\omega}}
+\newcommand{\words}[1]{[#1]^{<\omega}}
+\newcommand{\seqs}[1]{[#1]^{\omega}}
+\newcommand{\cyl}[1]{[\![#1]\!]}
+\newcommand{\KL}{\mathrm{KL}}
+\newcommand{\ML}{\mathrm{ML}}
+\newcommand{\BR}{\mathrm{BR}}
+\newcommand{\pack}{\mathrm{pack}}
+\newcommand{\unpack}{\mathrm{unpack}}
+\newcommand{\bits}{\mathrm{bits}}
+\newcommand{\digit}{\mathrm{dig}}
+\newcommand{\sel}{\mathrm{sel}}
+\newcommand{\Ev}{\mathcal{E}}
+\newcommand{\Od}{\mathcal{O}}
+\newcommand{\Reads}{\mathrm{Reads}}
+\newcommand{\clip}{\mathrm{clip}}
+\newcommand{\sgn}{\mathrm{sgn}}
+\newcommand{\ready}{\mathrm{ready}}
+\newcommand{\bet}{\mathrm{bet}}
+\newcommand{\lean}[1]{\texttt{#1}}
+
+\title[KL randomness in bases $2^a$ and $2^c$]{Kolmogorov--Loveland randomness\\ in bases $2^a$ and $2^c$}
+
+% TODO: author names, affiliations, e-mail addresses.
+\author{[Author]}
+
+\date{\today}
+
+\begin{document}
+
+\begin{abstract}
+For integers $a,c\ge 1$ we show that Kolmogorov--Loveland randomness of the
+base-$2^a$ expansion of every real implies Kolmogorov--Loveland randomness of
+its base-$2^c$ expansion if and only if $a$ divides $c$. This answers the
+powers-of-two case of a question of Kjos-Hanssen. In particular bases $4$ and
+$8$ are incomparable, and for every $k\ge 2$ some real is KL random in base
+$2^k$ but not in base $2$. The new ingredient is a splitting theorem for KL
+randomness over alphabets with $2^c$ letters: if a sequence of base-$2^c$
+digits is KL random, then its even-indexed or its odd-indexed digits form a
+Martin-L\"of random sequence. The separating reals come from the stage
+construction of Liu and Meng, run against strategies that read whole
+base-$2^a$ digits, with the stages confined to two adjacent residue classes
+modulo $2ac$. All results are formalized in Lean~4 with Mathlib, on top of
+Kjos-Hanssen's formalization of the Liu--Meng theorem; the formal proofs
+depend only on the standard axioms.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+
+A real is \emph{Kolmogorov--Loveland random} (KL random) if no computable
+nonmonotonic betting strategy succeeds on its binary expansion: the strategy
+may read the bits in any adaptively chosen order, betting on each bit before
+reading it, and it succeeds if its capital is unbounded. Every Martin-L\"of
+random real is KL random, and Liu and Meng~\cite{LM} recently proved that the
+converse fails. Kjos-Hanssen~\cite{KH} derived consequences of their
+construction, among them that KL randomness depends on the base: some real
+has a KL random base-$4$ expansion but a binary expansion that is not KL
+random, while binary KL randomness implies base-$4$ KL randomness. He asks
+whether KL randomness in base $b$ implies KL randomness in base $b'$ exactly
+when $b'$ is a power of $b$ \cite[Question~11.9]{KH}.
+% TODO: check the wording and numbering of Question 11.9 against [KH].
+For powers of two the answer is yes.
+
+\begin{theorem}\label{thm:main}
+Let $a,c\ge 1$. The following are equivalent.
+\begin{enumerate}[label=\textup{(\roman*)}]
+\item For every $X\in\cantor$, if the base-$2^a$ expansion of $X$ is KL random
+  then so is its base-$2^c$ expansion.
+\item $a$ divides $c$.
+\end{enumerate}
+\end{theorem}
+
+The base-$2^a$ expansion of $X$ is the sequence of digits formed by the
+consecutive blocks of $a$ bits of $X$ (Definition~\ref{def:baseview}). Taking
+$(a,c)=(2,3)$, $(a,c)=(3,2)$, and $c=1$:
+
+\begin{corollary}\label{cor:4-8}
+Bases $4$ and $8$ are incomparable for KL randomness: some real is KL random in
+base $4$ but not in base $8$, and some real is KL random in base $8$ but not in
+base $4$. For every $k\ge 2$ some real is KL random in base $2^k$ but not in
+base $2$.
+\end{corollary}
+
+Kjos-Hanssen's closing remarks in~\cite{KH} state that his proof of the
+base-$4$ result gives a real that is KL random in base $2^k$ but not in base
+$2$, that he expects bases $2^a$ and $2^c$ to be incomparable when neither
+exponent divides the other (sketching bases $4$ and $8$ via two adjacent bit
+positions that share a digit in one base but not in the other), and that the
+missing ingredient is a splitting theorem over a $4$- or $8$-letter alphabet.
+% TODO: check this summary of the closing remarks against [KH].
+The splitting theorem of Merkle, Miller, Nies, Reimann and
+Stephan~\cite[Theorem~12]{MMNRS} says that if a KL random binary sequence is
+split along a computable infinite, coinfinite set of positions, then one of
+the two parts is Martin-L\"of random.
+% TODO: check the theorem number in the journal version of [MMNRS].
+Its proof is binary. We prove the following.
+
+\begin{theorem}[Splitting over $2^c$ letters]\label{thm:split-intro}
+Let $c\ge1$ and let $Y$ be a sequence of digits in $\{0,\dots,2^c-1\}$. If $Y$
+is KL random over this alphabet, then $(Y(2n))_{n}$ or $(Y(2n+1))_{n}$ is
+Martin-L\"of random over this alphabet.
+\end{theorem}
+
+Only the even/odd split is needed: we choose the coordinates carrying the
+constructions so that the split required in base $2^c$ is exactly the split
+into even-indexed and odd-indexed digits.
+
+\subsection*{Outline}
+Strategies over the alphabet with $2^a$ letters are equivalent to binary
+strategies that read whole aligned blocks of $a$ bits
+(Section~\ref{sec:bridge}). When $a\mid c$, reading blocks of $c$ bits is a
+special case of reading blocks of $a$ bits, which gives
+(ii)$\Rightarrow$(i). For the converse, suppose $a\nmid c$ and put $M=2ac$ and
+$r=c-1$. A position $k\equiv r\pmod M$ lies in the same block of $a$ bits as
+$k+1$, but $k$ is the last bit of an even-numbered block of $c$ bits while
+$k+1$ is the first bit of the following odd-numbered block. We run the
+Liu--Meng construction against all strategies reading blocks of $a$ bits, with
+the even stages confined to the residue class of $r$ and the odd stages to the
+residue class of $r+1$ (Section~\ref{sec:construction}). The resulting real
+defeats all such strategies, while both residue classes fail Martin-L\"of
+tests. Hence the bits of the even $c$-blocks and the bits of the odd
+$c$-blocks both fail to be Martin-L\"of random (Section~\ref{sec:ml}), and the
+splitting theorem (Section~\ref{sec:split}) shows that the base-$2^c$
+expansion is not KL random (Section~\ref{sec:proof}).
+
+\subsection*{Conventions and formalization}
+We use the conventions of Kjos-Hanssen's Lean formalization~\cite{klr} of the
+Liu--Meng theorem: strategies are total, never read a position twice on any
+history, and have nonnegative real capital that is uniformly computable
+(Section~\ref{sec:prelim}). We extend these definitions to arbitrary finite
+alphabets. All results of this paper, including the sanity checks of
+Section~\ref{sec:audit}, are formalized in Lean~4~\cite{Lean4} with
+Mathlib~\cite{Mathlib} on top of~\cite{klr}; see Section~\ref{sec:formal}. The
+statements of Theorem~\ref{thm:main} and Corollary~\ref{cor:4-8} are fixed in a
+single file that imports only Mathlib, and every formal proof depends only on
+the axioms \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound}.
+
+\section{Preliminaries}\label{sec:prelim}
+
+For background on algorithmic randomness see~\cite{DH,Nies}. For $q\ge1$ let
+$[q]=\{0,\dots,q-1\}$. Infinite sequences over $[q]$ form $\seqs{q}$ and finite
+words form $\words{q}$; we write $\cantor$ for $\seqs{2}$. For
+$\sigma\in\words{q}$, $|\sigma|$ is its length,
+$\cyl{\sigma}=\{Y:Y\restriction|\sigma|=\sigma\}$ its cylinder, and $\sigma e$
+the word extended by the letter $e$. The uniform measure $\lambda_q$ on
+$\seqs{q}$ is the product of the uniform distributions on $[q]$, so
+$\lambda_q\cyl{\sigma}=q^{-|\sigma|}$; we write $\lambda=\lambda_2$.
+Computability is with respect to the standard codings of $\N$, $\Q$, finite
+words and pairs.
+
+\begin{definition}[Strategies over $\lbrack q\rbrack$]\label{def:strategy}
+A \emph{scan rule} is a total computable function $\pi\colon\words{q}\to\N$
+such that $\pi(\sigma\restriction m)\neq\pi(\sigma)$ for all $\sigma$ and all
+$m<|\sigma|$. Run on $Y\in\seqs{q}$, it produces the transcript
+$\sigma_0=\varepsilon$, $\sigma_{t+1}=\sigma_t\,Y(\pi(\sigma_t))$: at each step
+it reads a new position and records the digit found there.
+A \emph{capital process} is a function $d\colon\words{q}\to\R_{\ge0}$ with
+$d(\varepsilon)=1$ and $\sum_{e<q}d(\sigma e)=q\,d(\sigma)$ for all $\sigma$.
+It is \emph{uniformly computable} if there is a computable
+$r\colon\words{q}\times\N\to\Q$ with $|r(\sigma,n)-d(\sigma)|\le2^{-n}$ for all
+$\sigma$ and $n$.
+A \emph{strategy} is a pair $s=(\pi,d)$ of a scan rule and a uniformly
+computable capital process. It \emph{succeeds} on $Y$ if
+$\sup_t d(\sigma_t)=\infty$. A sequence $Y\in\seqs{q}$ is
+\emph{KL random over $[q]$}, written $\KL_q(Y)$, if no strategy succeeds on it.
+\end{definition}
+
+The capital $d(\sigma)$ is the capital after the digits $\sigma$ have been
+read, in the order in which they were read; the fairness condition says that
+before each read the capital is distributed over the $q$ possible digits.
+
+\begin{definition}[Martin-L\"of randomness over $\lbrack q\rbrack$]
+A \emph{test} is a sequence $(U_n)$ of classes
+$U_n=\bigcup\{\cyl{\sigma}:(n,\sigma)\in W\}$ for a computably enumerable set
+$W\subseteq\N\times\words{q}$, with $\lambda_q(U_n)\le2^{-n}$ for all $n$. A
+sequence $Y$ is \emph{Martin-L\"of random over $[q]$}, written $\ML_q(Y)$, if
+$Y\notin\bigcap_nU_n$ for every test. We write $\ML=\ML_2$ and $\KL=\KL_2$.
+\end{definition}
+
+For $q=2$ these definitions agree with those of~\cite{klr}
+(Proposition~\ref{prop:audit}). The convention of total strategies with
+uniformly computable real capital is that of~\cite{klr}; we do not discuss its
+relation to presentations of KL randomness by partial strategies. For the
+totalization of partial strategies, attributed to Merkle~\cite{Merkle03}, see
+Miller and Nies~\cite[Section~6]{MN} and Bienvenu~\cite[Remark~1.7.7]{Bienvenu};
+\cite{klr} formalizes it for partial rational-wager programs.
+
+\begin{definition}[Base views]\label{def:baseview}
+For a word $w\in\words{2}$ let $\digit(w)=\sum_{j<|w|}w(j)\,2^{|w|-1-j}$, the
+number written by $w$ with the most significant bit first. For $a\ge1$ the
+\emph{base-$2^a$ view} of $X\in\cantor$ is $V_aX\in\seqs{2^a}$,
+\[
+V_aX(n)=\digit\bigl(X(an)\,X(an+1)\cdots X(an+a-1)\bigr).
+\]
+For $e<2^a$ let $\bits(e)\in[2]^a$ be its $a$-bit representation, so that
+$\digit(\bits(e))=e$. For $u\in\words{2^a}$ let $\unpack(u)$ be the
+concatenation of the words $\bits(u(i))$, and for $w\in\words{2}$ let $\pack(w)$
+be the word of the $\lfloor|w|/a\rfloor$ complete digits of $w$.
+\end{definition}
+
+If $X$ is the binary expansion of a real $x$, then $V_aX$ is its base-$2^a$
+expansion. Every binary word can be written uniquely as $w=\unpack(u)\tau$ with
+$|\tau|<a$, and then $\pack(w)=u$. On paper $V_1X=X$; in the formalization the
+corresponding identification is a theorem (Proposition~\ref{prop:audit}).
+
+\section{Strategies that read whole digits}\label{sec:bridge}
+
+\begin{definition}
+A binary scan rule $\pi$ is \emph{$a$-block-respecting} if for every
+$\sigma\in\words2$ with $a\mid|\sigma|$ we have $a\mid\pi(\sigma)$, and
+$\pi(\sigma\tau)=\pi(\sigma)+|\tau|$ for every $\tau$ with $|\tau|<a$.
+We write $\BR_a(X)$ if no binary strategy with an $a$-block-respecting scan rule
+succeeds on $X$.
+\end{definition}
+
+Thus whenever a block-respecting scan has read a multiple of $a$ bits, it
+starts an aligned block of $a$ positions and then reads that block in order,
+whatever the answers. Every scan rule is $1$-block-respecting, so
+$\BR_1(X)$ is $\KL(X)$.
+
+\begin{theorem}[Bridge]\label{thm:bridge}
+For $a\ge1$ and $X\in\cantor$, $\KL_{2^a}(V_aX)$ holds if and only if $\BR_a(X)$.
+\end{theorem}
+
+\begin{proof}
+\emph{Simulating digit strategies by binary strategies.} Let $(\pi,d)$ be a
+strategy over $[2^a]$. Define a binary scan rule and capital by
+\[
+\pi'(w)=a\,\pi(\pack w)+(|w|\bmod a),\qquad
+d'(w)=2^{-\rho(w)}\sum_{\nu\in[2]^{\rho(w)}}d(\pack(w\nu)),
+\]
+where $\rho(w)=(a-(|w|\bmod a))\bmod a$ is the number of bits missing from the
+current digit. Thus $d'(w)$ is the conditional expectation of the digit
+capital given the bits read so far; if $a\mid|w|$ then $d'(w)=d(\pack w)$.
+
+\emph{Fairness.} Write $w=\unpack(u)\tau$ with $|\tau|<a$. If $\tau=\varepsilon$
+then $\rho(w0)=\rho(w1)=a-1$ and
+\[
+d'(w0)+d'(w1)=2^{1-a}\sum_{\nu\in[2]^a}d(u\,\digit(\nu))=2^{1-a}\sum_{e<2^a}d(ue)
+=2\,d(u)=2\,d'(w).
+\]
+If $0<|\tau|<a$ then $\rho(wb)=\rho(w)-1$ for $b\in\{0,1\}$, and splitting the
+sum defining $d'(w)$ according to the first bit of $\nu$ gives
+$d'(w0)+d'(w1)=2d'(w)$. Clearly $d'\ge0$ and $d'(\varepsilon)=d(\varepsilon)=1$.
+Averaging rational approximations of $d$ gives rational approximations of $d'$
+with the same error, so $d'$ is uniformly computable.
+
+\emph{Scan.} If $\pi'(w\restriction m)=\pi'(w)$ with $m<|w|$, then
+$m\equiv|w|\pmod a$, so $\lfloor m/a\rfloor<\lfloor|w|/a\rfloor$, and
+$\pi(\pack(w)\restriction\lfloor m/a\rfloor)=\pi(\pack w)$, contradicting
+freshness of $\pi$. So $\pi'$ is a scan rule, and it is $a$-block-respecting by
+construction.
+
+\emph{Transcripts.} Let $(\sigma_n)$ be the transcript of $\pi$ on $V_aX$ and
+$(w_t)$ that of $\pi'$ on $X$. By induction on $n$ and then on $j\le a$,
+\[
+w_{an+j}=\unpack(\sigma_n)\,X(ak_n)X(ak_n+1)\cdots X(ak_n+j-1),\qquad k_n=\pi(\sigma_n).
+\]
+For $j=a$ the last $a$ bits are $\bits(V_aX(k_n))$, so
+$w_{a(n+1)}=\unpack(\sigma_{n+1})$ and $d'(w_{an})=d(\sigma_n)$. Hence if
+$(\pi,d)$ succeeds on $V_aX$ then $(\pi',d')$ succeeds on $X$. This proves
+$\BR_a(X)\Rightarrow\KL_{2^a}(V_aX)$.
+
+\emph{Observing block-respecting strategies at digit boundaries.} Conversely
+let $(\pi,d)$ be a binary strategy with an $a$-block-respecting scan rule. Put
+\[
+\pi''(u)=\pi(\unpack u)/a,\qquad d''(u)=d(\unpack u)\qquad(u\in\words{2^a}).
+\]
+The division is exact because $a\mid|\unpack u|$. Iterating binary fairness
+gives $\sum_{\nu\in[2]^a}d(w\nu)=2^ad(w)$, hence
+$\sum_{e<2^a}d''(ue)=2^ad''(u)$. Freshness of $\pi''$ follows from freshness of
+$\pi$ at the words $\unpack(u\restriction m)=\unpack(u)\restriction am$,
+since all these query values are multiples of $a$. As before, the transcript
+of $\pi$ on $X$ at time $an$ is $\unpack$ of the transcript of $\pi''$ on
+$V_aX$ at time $n$. Finally binary fairness and nonnegativity give
+$d(wb)\le2d(w)$, so the binary capital at time $an+j$, $j<a$, is at most
+$2^{a-1}$ times the capital at time $an$. If $(\pi,d)$ succeeds on $X$, its
+capital is therefore unbounded already at the times $an$, and $(\pi'',d'')$
+succeeds on $V_aX$. This proves $\KL_{2^a}(V_aX)\Rightarrow\BR_a(X)$.
+\end{proof}
+
+\begin{proposition}\label{prop:divides}
+If $a\mid c$, every $c$-block-respecting scan rule is $a$-block-respecting.
+Consequently $\BR_a(X)$ implies $\BR_c(X)$, and $\KL_{2^a}(V_aX)$ implies
+$\KL_{2^c}(V_cX)$.
+\end{proposition}
+
+\begin{proof}
+Let $\pi$ be $c$-block-respecting and let $a\mid|\sigma|$. Write
+$\sigma=\sigma'\xi$ with $|\sigma'|=c\lfloor|\sigma|/c\rfloor$. Then
+$|\xi|=|\sigma|\bmod c$ is a multiple of $a$, so $|\xi|\le c-a$. Since
+$\pi(\sigma)=\pi(\sigma')+|\xi|$ and $c\mid\pi(\sigma')$, we get
+$a\mid\pi(\sigma)$; and for $|\tau|<a$ we have $|\xi\tau|<c$, so
+$\pi(\sigma\tau)=\pi(\sigma')+|\xi|+|\tau|=\pi(\sigma)+|\tau|$. The rest
+follows from Theorem~\ref{thm:bridge}.
+\end{proof}
+
+For a binary scan rule $\pi$ and $Z\in\cantor$, let $\Reads(\pi,k,Z)$ mean that
+$\pi(Z\restriction t)=k$ for some $t$: run with the answers prescribed by $Z$
+(the answer to the $t$-th query is $Z(t)$), the scan eventually reads position
+$k$. This is the notion of eventual reads used in the Liu--Meng construction
+(Section~\ref{sec:construction}).
+
+\begin{lemma}\label{lem:reads}
+If $\pi$ is $a$-block-respecting, then for all $Z$ and all $k,k'$ with
+$\lfloor k/a\rfloor=\lfloor k'/a\rfloor$ we have
+$\Reads(\pi,k,Z)\iff\Reads(\pi,k',Z)$.
+\end{lemma}
+
+\begin{proof}
+For $t=am+j$ with $j<a$ we have
+$\pi(Z\restriction t)=\pi(Z\restriction am)+j$ and $a\mid\pi(Z\restriction am)$.
+So the positions read at times $am,\dots,am+a-1$ form an aligned block, and the
+set of positions eventually read is a union of aligned blocks.
+\end{proof}
+
+\section{Two facts about Martin-L\"of randomness}\label{sec:ml}
+
+\begin{proposition}\label{prop:ml-base}
+For $a\ge1$ the map $V_a\colon\cantor\to\seqs{2^a}$ is a measurable bijection
+carrying $\lambda$ to $\lambda_{2^a}$, and $\ML_{2^a}(V_aX)\iff\ML(X)$.
+\end{proposition}
+
+\begin{proof}
+For $u\in\words{2^a}$ we have $V_a^{-1}\cyl u=\cyl{\unpack u}$, so
+$\lambda(V_a^{-1}\cyl u)=2^{-a|u|}=\lambda_{2^a}\cyl u$; two probability measures
+agreeing on all cylinders are equal. If $(U_n)$ is a test over $[2^a]$
+generated by $W$, then $V_a^{-1}(U_n)$ is generated by the c.e.\ set
+$\{(n,w):(n,\pack w)\in W\}$ and has the same measure; so $\ML(X)$ implies
+$\ML_{2^a}(V_aX)$. Conversely, let $(T_n)$ be a binary test generated by a
+c.e.\ set $W$, and let $E(n,t)$ be the class of $X$ such that a pair
+$(n,X\restriction k)$ with $k\le t$ is enumerated into $W$ within $t$ steps.
+Then $T_n=\bigcup_tE(n,t)$, and $E(n,t)$ is determined by $X\restriction t$
+and increases with $t$. The set of $u$ with $\cyl{\unpack u}\subseteq E(n,a|u|)$
+is computable, and it generates $V_a(T_n)$, a class of measure
+$\lambda(T_n)\le2^{-n}$. So $\ML_{2^a}(V_aX)$ implies $\ML(X)$.
+\end{proof}
+
+\begin{lemma}[Selection]\label{lem:selection}
+Let $e\colon\N\to\N$ be computable and strictly increasing. If
+$(X(e(n)))_n$ is not Martin-L\"of random, then neither is $X$.
+\end{lemma}
+
+\begin{proof}
+For a word $\tau$ let $s(\tau)$ be the word $\tau(e(0))\cdots\tau(e(k-1))$, where
+$k$ is the number of $i$ with $e(i)<|\tau|$; since $e$ is increasing, these are
+exactly the $i<k$. If the test $(T_n)$, generated by $W$, covers
+$(X(e(n)))_n$, let $U_n$ be generated by $\{(n,\tau):(n,s(\tau))\in W\}$. Then
+$U_n\subseteq\{Z:(Z(e(n)))_n\in T_n\}$, a class of measure $\lambda(T_n)$
+because injective coordinate selection preserves $\lambda$. And
+$X\in U_n$: if $(X(e(n)))_n\in\cyl\sigma$ with $(n,\sigma)\in W$, then
+$\tau=X\restriction e(|\sigma|)$ has $s(\tau)=\sigma$.
+\end{proof}
+
+\section{Splitting over alphabets with \texorpdfstring{$2^c$}{2\textasciicircum c} letters}\label{sec:split}
+
+Fix $c\ge1$. The \emph{even $c$-blocks} and \emph{odd $c$-blocks} of
+$X\in\cantor$ are the binary sequences
+\[
+\Ev_cX(n)=X\bigl(2c\lfloor n/c\rfloor+(n\bmod c)\bigr),\qquad
+\Od_cX(n)=X\bigl(2c\lfloor n/c\rfloor+c+(n\bmod c)\bigr).
+\]
+For $c=1$ these are the even and odd bits. Note that $V_c(\Ev_cX)(n)=V_cX(2n)$
+and $V_c(\Od_cX)(n)=V_cX(2n+1)$.
+
+\begin{theorem}[Block splitting]\label{thm:block-split}
+If $\BR_c(X)$, then $\Ev_cX$ or $\Od_cX$ is Martin-L\"of random.
+\end{theorem}
+
+Combined with Theorem~\ref{thm:bridge} and Proposition~\ref{prop:ml-base},
+applied to the sequence $X$ with $V_cX=Y$, this is
+Theorem~\ref{thm:split-intro}. The proof follows the argument
+of~\cite[Theorem~12]{MMNRS}, in the form implemented for the binary even/odd
+case in~\cite{klr}; the new point is a scheduler that reads whole blocks and
+is a total strategy by itself.
+
+\subsection{A betting scheduler that reads whole blocks}
+Let $A=\Od_cX$ and $B=\Ev_cX$; we call $A$ the \emph{oracle half} and $B$ the
+\emph{target half}. (The other orientation, with target $\Od_cX$ and oracle
+$\Ev_cX$, is symmetric.) We write $\sgn(0)=-1$ and $\sgn(1)=1$.
+
+\begin{lemma}[Block scheduler]\label{lem:scheduler}
+Suppose we are given computable functions
+$\ready\colon\words2\times\N\to\{0,1\}$ and $\bet\colon\words2\times\words2\to\Q$,
+and functions $Q,q\colon\words2\to\Q$, such that
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item $\ready(o,n)=1$ implies $\ready(o,m)=1$ for all $m\le n$;
+\item for every $n$ there is $K$ with $\ready(A\restriction k,n)=1$ for all $k\ge K$;
+\item if $\ready(A\restriction k,n)=1$ then
+  $\bet(A\restriction k,B\restriction n)=q(B\restriction n)$;
+\item $Q(\varepsilon)=1$, $Q>0$, $|q(v)|\le Q(v)$ and
+  $Q(vb)=Q(v)+\sgn(b)\,q(v)$ for all $v$ and $b$;
+\item $\sup_nQ(B\restriction n)=\infty$.
+\end{enumerate}
+Then some binary strategy with a $c$-block-respecting scan rule succeeds on $X$;
+that is, $\BR_c(X)$ fails.
+\end{lemma}
+
+\begin{proof}
+The strategy maintains, as a computable function of the answers read so far, a
+state $(o,v,C)$: the oracle answers $o$, the target answers $v$, and a rational
+capital $C$; initially $(\varepsilon,\varepsilon,1)$. In state $(o,v,C)$ it
+\emph{reads a target bit} if
+\[
+|v|\not\equiv0\pmod c,\quad\text{or}\quad |o|\equiv0\pmod c\ \text{and}\ \ready(o,|v|+c-1)=1,
+\]
+and otherwise it reads an oracle bit. The target bit with index $|v|$ is at
+position $2c\lfloor|v|/c\rfloor+(|v|\bmod c)$ and the oracle bit with index
+$|o|$ at position $2c\lfloor|o|/c\rfloor+c+(|o|\bmod c)$. Before a target bit it
+wagers the fraction $f=\clip(\bet(o,v)/C)$ of its capital, where
+$\clip(x)=\max(-1,\min(1,x))$, and before an oracle bit it wagers nothing; after
+reading $b$ the capital becomes $C(1+\sgn(b)f)$.
+
+\emph{Total strategy.} The capital is a rational, nonnegative, fair capital
+process on every history, because $|f|\le1$; it is computable, hence uniformly
+computable. Target and oracle positions are distinct, and along any history the
+target and oracle indices only increase, so the scan never reads a position
+twice.
+
+\emph{Blocks.} By induction on the history, at most one of $|o|,|v|$ is not a
+multiple of $c$, and $|o|+|v|$ is the number of bits read. Hence after a
+multiple of $c$ reads both $|o|$ and $|v|$ are multiples of $c$; the next read
+starts an oracle or target block at a multiple of $c$, and the rule forces the
+remaining $c-1$ reads of that block regardless of the answers. So the scan rule
+is $c$-block-respecting.
+
+\emph{Correct bets.} A further induction shows that if $|v|\not\equiv0\pmod c$
+then $\ready(o,c\lfloor|v|/c\rfloor+c-1)=1$: readiness for the whole block was
+checked when the block started, and $o$ does not change inside a target block.
+By (a), whenever a target bit is read we have $\ready(o,|v|)=1$. Along the run
+on $X$, $o$ and $v$ are prefixes of $A$ and $B$, so by (c) the requested stake
+is $\bet(o,v)=q(v)$. By induction $C=Q(v)$: since $|q(v)|\le Q(v)$, the clipped
+fraction is $q(v)/Q(v)$, and the update gives $Q(v)+\sgn(b)q(v)=Q(vb)$ by (d).
+
+\emph{Progress.} Suppose $|v|=n$ at some stage. If $n\not\equiv0\pmod c$ the
+next read is a target bit. Otherwise choose $K$ for $n+c-1$ by (b); the
+strategy reads a target bit at the latest when $|o|$ is a multiple of $c$ that
+is at least $K$. So every target length is reached, the capital takes every
+value $Q(B\restriction n)$, and by (e) it is unbounded.
+\end{proof}
+
+\subsection{Proof of Theorem~\ref{thm:block-split}}
+Suppose that both halves are covered by tests: $O$ covers $A$ and $T$ covers
+$B$. For a test $P$, generated by a c.e.\ set enumerated by a fixed program,
+and $n,t\in\N$, let $E_P(n,t)$ be the class of sequences $Z$ such that some
+pair $(n,Z\restriction k)$ with $k\le t$ is enumerated within $t$ steps. Then
+$E_P(n,t)$ is a finite union of cylinders of length $t$, it increases with $t$,
+and $\bigcup_tE_P(n,t)=P_n$. For a finite word $o$ and $t\le|o|$ the condition
+$\cyl o\subseteq E_P(n,t)$ is decidable. The \emph{witness times}
+\[
+w_A(m)=\min\{t:A\in E_O(2m+2,t)\},\qquad w_B(m)=\min\{t:B\in E_T(2m+2,t)\}
+\]
+are finite. Either $w_B(m)\le w_A(m)$ for infinitely many $m$, or
+$w_A(m)\le w_B(m)$ for infinitely many $m$. By symmetry assume the former
+(otherwise exchange the roles of the halves, which exchanges target and oracle
+blocks in Lemma~\ref{lem:scheduler}).
+
+\emph{Martingales.} For each $m$ let
+$d_m(v)=2^{|v|}\lambda\bigl(E_T(2m+2,w_A(m))\cap\cyl v\bigr)$. This is a fair
+nonnegative rational martingale with
+$d_m(\varepsilon)\le\lambda(T_{2m+2})\le2^{-2m-2}$, hence
+$2^md_m(v)\le2^{|v|-m-2}$. Put $D_K(v)=\sum_{m<K}2^md_m(v)$; then
+$D_K(\varepsilon)\le\frac12$, and for $L\le K$,
+\begin{equation}\label{eq:tail}
+0\le D_K(v)-D_L(v)\le2^{|v|-L-1}.
+\end{equation}
+
+\emph{Stake and reserve.} With $\kappa(n)=2n+6$ define
+\[
+q(v)=\tfrac12\bigl(D_{\kappa(|v|)}(v1)-D_{\kappa(|v|)}(v0)\bigr),\qquad
+Q(\varepsilon)=1,\quad Q(vb)=Q(v)+\sgn(b)\,q(v).
+\]
+Fix $v$ and $K\ge\kappa(|v|)$. For a prefix $u$ of $v$ with $|u|<|v|$ let
+$q_K(u)=\frac12(D_K(u1)-D_K(u0))$; by fairness
+$D_K(ub)=D_K(u)+\sgn(b)q_K(u)$, and by~\eqref{eq:tail} applied to the words
+$u0,u1$ with $L=\kappa(|u|)\le K$ we get $|q(u)-q_K(u)|\le2^{-|u|-6}$. Summing
+along the prefixes of $v$,
+\[
+\bigl|Q(v)-\bigl(D_K(v)+1-D_K(\varepsilon)\bigr)\bigr|
+\le\sum_{j<|v|}2^{-j-6}<\tfrac1{32}.
+\]
+Hence $Q(v)\ge D_K(v)+\frac{15}{32}>0$. Applied to $v0$ and $v1$ this gives
+$Q(v)\pm q(v)>0$, that is, $|q(v)|\le Q(v)$, which is condition~(d). If
+$w_B(m)\le w_A(m)$, then $B\in E_T(2m+2,w_A(m))$, so $d_m(B\restriction n)=1$
+for $n\ge w_A(m)$, and then $Q(B\restriction n)\ge2^md_m(B\restriction n)=2^m$
+once also $m<\kappa(n)$. Since there are infinitely many such $m$, this
+gives~(e).
+
+\emph{Computing the stakes.} The stake $q(v)$ requires only the numbers
+$w_A(m)$ for $m<\kappa(|v|)$. Let $\ready(o,n)=1$ if
+$\cyl o\subseteq E_O(2m+2,|o|)$ for every $m<\kappa(n)$. For a word $o$ let
+$t_m(o)$ be the least $t\le|o|$ with $\cyl o\subseteq E_O(2m+2,t)$ (and
+$|o|+1$ if there is none), and let $\bet(o,v)$ be defined as $q(v)$ but with
+$t_m(o)$ in place of $w_A(m)$; it is a computable rational. If
+$\ready(A\restriction k,n)=1$, then $A\in E_O(2m+2,k)$ and therefore
+$t_m(A\restriction k)=w_A(m)$ for every $m<\kappa(n)$, so
+$\bet(A\restriction k,v)=q(v)$ whenever $|v|=n$. Conditions (a) ($\kappa$ is
+increasing), (b) (take $K\ge\max_{m<\kappa(n)}w_A(m)$) and (c) hold. By
+Lemma~\ref{lem:scheduler}, $\BR_c(X)$ fails. \qed
+
+\begin{remark}
+In the binary case, \cite{klr} turns the corresponding scheduler into a total
+strategy by the totalization of partial programs that splits bets according to
+the parity of the queried coordinate~\cite{Merkle03,Bienvenu}. Its filler
+queries would break the block structure. Here the clipped wagers make the
+scheduler a total strategy directly.
+\end{remark}
+
+\section{The construction}\label{sec:construction}
+
+\subsection{The Liu--Meng stage construction}
+We use the stage construction of Liu and Meng~\cite{LM} in the form with a
+coordinate restriction on each stage that is formalized in~\cite{klr} and used
+there for base four. For binary scan rules $(\pi_i)_{i\in\N}$, measurable sets
+$(H_i)$, and a finite set $G$ of positions, write $\mathrm{miss}_i(G,Z)$ for the
+number of $k\in G$ with $\neg\Reads(\pi_i,k,Z)$. A list $G$ of $m$ distinct
+positions, all $\ge z$, is an \emph{$(\ell,\eta,\tau)$-good pool} if for all
+$i<\ell$
+\[
+\lambda\{Z\in H_i:\mathrm{miss}_i(G,Z)>0\}<\eta,\qquad
+\lambda\{Z\notin H_i:\mathrm{miss}_i(G,Z)<\tau m\}<\eta.
+\]
+An \emph{affine block} is a finite set $S\subseteq\N$ (its support) with a
+system of $\rho$ independent affine equations over $\F_2$ in the coordinates in
+$S$; its event is the class of $X$ satisfying the system, of measure $2^{-\rho}$.
+
+\begin{theorem}[\cite{LM}; confined form, \cite{klr}]\label{thm:LM}
+Let $(s_i)$ be binary strategies, $(H_i)$ measurable sets and
+$\mathcal A\subseteq\N\times\N$. Suppose that for every $n$, every $\eta>0$ and
+every $z$ there are a rational $\tau\in(0,\frac14)$ and a program that, on
+every sufficiently large input $m$, outputs an $(n+1,\eta,\tau)$-good pool for
+the scans of $(s_i)$ and $(H_i)$, of size $m$, consisting of positions $p\ge z$
+with $(n,p)\in\mathcal A$. Then there are affine blocks $B_0,B_1,\dots$ with
+pairwise disjoint supports $S_n\subseteq\{p:(n,p)\in\mathcal A\}$ such that
+\begin{enumerate}[label=\textup{(\alph*)}]
+\item for the law $\mu_B$ under which the coordinates in each $S_n$ are a
+  uniformly random solution of the system of $B_n$, independently for different
+  $n$, and all other coordinates are fair coin flips, $\mu_B$-almost every $X$
+  defeats every $s_i$;
+\item for each $n$ a fixed interpreter maps some program $p$ to a description
+  of an affine system that has the same event as $B_n$ and rank at least
+  $2|p|+n+1$.
+\end{enumerate}
+\end{theorem}
+
+\subsection{Pools in a residue class}
+
+\begin{lemma}\label{lem:residue-pools}
+Let $(\pi_i)$ be binary scan rules and $r<M$. There are measurable sets $(H_i)$
+such that for all $\ell$, $\eta>0$ and $z$ there are $\tau\in(0,\frac14)$ and a
+program that on every sufficiently large $m$ outputs an $(\ell,\eta,\tau)$-good
+pool of size $m$ of positions $\ge z$, all congruent to $r$ modulo $M$.
+\end{lemma}
+
+\begin{proof}
+The pools of Liu and Meng are selected along a sequence of positions on which
+the weighted query probability
+$\sum_i2^{-i-1}\lambda\{Z:\Reads(\pi_i,k,Z)\}$ converges to its limit superior,
+and the sets $H_i$ come from the corresponding weak limits; this is formalized
+in~\cite{klr}. Prepend to the family two auxiliary scans that read exactly the
+positions $r,r+M,r+2M,\dots$ in order; their weights $\frac12$ and $\frac14$
+sum to $\frac34$. The weighted query probability is then at least $\frac34$ at
+positions congruent to $r$ and at most $\frac14$ elsewhere, so its limit
+superior exceeds $\frac12$ and the selected positions are eventually congruent
+to $r$. The first auxiliary scan reads every position of its residue class on
+every $Z$, so its set $H_0$ has measure one. Hence a good pool with error below
+one contains no position outside the residue class: the first auxiliary scan
+would miss that position on all of $H_0$. Removing the two auxiliary scans
+gives good pools for the original family. This is the argument of~\cite{klr}
+for the parity classes, with $M$ and $r$ in place of $2$ and $0$.
+\end{proof}
+
+\begin{lemma}[Shifting pools]\label{lem:shift}
+Suppose every $\pi_i$ is $a$-block-respecting, and
+$\lfloor(k+1)/a\rfloor=\lfloor k/a\rfloor$ for every $k\equiv r\pmod M$. If $G$
+is an $(\ell,\eta,\tau)$-good pool all of whose positions are congruent to $r$,
+then so is $G+1=\{k+1:k\in G\}$, whose positions are congruent to $r+1$. If $G$
+is output by a program on input $m$, then $G+1$ is output by another program
+on input $m$.
+\end{lemma}
+
+\begin{proof}
+By Lemma~\ref{lem:reads}, $\Reads(\pi_i,k+1,Z)\iff\Reads(\pi_i,k,Z)$ for every
+$k\in G$, so both conditions defining good pools are unchanged.
+\end{proof}
+
+\subsection{Projected description tests}
+For $r<M$ let $\sel_{M,r}X(n)=X(Mn+r)$.
+
+\begin{lemma}\label{lem:projected}
+Let $B$ be as in Theorem~\ref{thm:LM}(b), and suppose there are stages
+$j_0,j_1,\dots$ with $j_n\ge n$ and $S_{j_n}\subseteq r+M\N$. If $X$ lies in the
+event of every $B_j$, then $\sel_{M,r}X$ is not Martin-L\"of random.
+\end{lemma}
+
+\begin{proof}
+Level $n$ of the test is the union, over all programs $p$, of the following
+classes: run the interpreter on $p$; if it outputs a description of an affine
+system of rank at least $2|p|+n+1$, and a finite truth table confirms that the
+event of the system depends only on coordinates congruent to $r$ modulo $M$,
+enumerate the class of $Y$ such that the sequence carrying $Y$ on the residue
+class of $r$ (and $0$ elsewhere) lies in the event. Because the event depends
+only on that residue class and injective coordinate selection preserves
+$\lambda$, this class has measure $2^{-\mathrm{rank}}\le2^{-2|p|-n-1}$. Summing
+over the $2^\ell$ programs of each length $\ell$ gives measure at most
+$2^{-n}$. The program for $B_{j_n}$ passes the checks at level $n$, since
+$2|p|+j_n+1\ge2|p|+n+1$, and puts $\sel_{M,r}X$ into level $n$.
+\end{proof}
+
+Working with the original programs avoids any assumption on the length of a
+compiled program; this device is from~\cite{klr}, where it is used for the two
+parity classes.
+
+\subsection{The separating sequences}
+
+\begin{theorem}\label{thm:construction}
+Let $a\ge1$ and $r+1<M$, and suppose $\lfloor(k+1)/a\rfloor=\lfloor k/a\rfloor$
+for every $k\equiv r\pmod M$. Then there is $X$ with $\BR_a(X)$ such that neither
+$\sel_{M,r}X$ nor $\sel_{M,r+1}X$ is Martin-L\"of random.
+\end{theorem}
+
+\begin{proof}
+There are countably many binary strategies with $a$-block-respecting scans; list
+them as $(s_i)$. The normalization of strategies in~\cite{klr} used by the
+construction does not change scans. Take $(H_i)$ from
+Lemma~\ref{lem:residue-pools} for their scans, with residue $r$, and let
+$(n,p)\in\mathcal A$ if $p\equiv r+(n\bmod2)\pmod M$.
+Lemmas~\ref{lem:residue-pools} and~\ref{lem:shift} supply the pools required by
+Theorem~\ref{thm:LM}, from one family $(H_i)$ for both residue classes. Almost
+every $X$ under $\mu_B$ defeats every $s_i$ and lies in every event of $B$. For
+such $X$ we have $\BR_a(X)$, and Lemma~\ref{lem:projected} with the stages
+$j_n=2n$, respectively $j_n=2n+1$, shows that $\sel_{M,r}X$ and
+$\sel_{M,r+1}X$ are not Martin-L\"of random.
+\end{proof}
+
+\section{Proof of the main theorem}\label{sec:proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+If $a\mid c$, (i) holds by Proposition~\ref{prop:divides}.
+
+Suppose $a\nmid c$; then $a\ge2$. Put $M=2ac$ and $r=c-1$, so $r+1=c<M$.
+If $k\equiv c-1\pmod M$ then $k=2act+c-1$ for some $t$, and
+\[
+\lfloor k/a\rfloor=2ct+\lfloor(c-1)/a\rfloor=2ct+\lfloor c/a\rfloor=\lfloor(k+1)/a\rfloor,
+\]
+because $a\nmid c$. Let $X$ be given by Theorem~\ref{thm:construction}. By
+Theorem~\ref{thm:bridge}, $V_aX$ is KL random. Since
+\[
+\sel_{M,c-1}X(t)=X(2act+c-1)=\Ev_cX(act+c-1),\qquad
+\sel_{M,c}X(t)=X(2act+c)=\Od_cX(act),
+\]
+Lemma~\ref{lem:selection}, applied with $e(t)=act+c-1$ and $e(t)=act$, shows
+that $\Ev_cX$ and $\Od_cX$ are not Martin-L\"of random. By
+Theorem~\ref{thm:block-split}, $\BR_c(X)$ fails, and by
+Theorem~\ref{thm:bridge}, $V_cX$ is not KL random. So (i) fails.
+\end{proof}
+
+For $(a,c)=(2,3)$ we have $M=12$ and the residues $2$ and $3$: bits $2$ and $3$
+form a base-$4$ digit but lie in different base-$8$ digits. For $(a,c)=(3,2)$
+the residues are $1$ and $2$: bits $1$ and $2$ lie in one base-$8$ digit but in
+different base-$4$ digits. These are the two adjacent bit positions
+of~\cite{KH}. The modulus $2ac$ is what makes the even/odd split sufficient:
+since $2c\mid M$, the residue $c-1$ always falls at the end of an even $c$-block
+and the residue $c$ at the start of an odd one. With the modulus
+$\mathrm{lcm}(a,c)$ the two residue classes need not separate even from odd
+$c$-blocks, and a splitting theorem along other computable sets of digits
+would be required.
+
+\section{Sanity checks of the definitions}\label{sec:audit}
+
+The definitions for a general alphabet $[q]$ are new, so we record the
+following facts, all formalized.
+
+\begin{proposition}\label{prop:audit}
+\leavevmode
+\begin{enumerate}[label=\textup{(\arabic*)}]
+\item If $q\ge2$, no computable $Y\in\seqs q$ is KL random over $[q]$.
+\item For every $q\ge1$ there are Martin-L\"of random sequences over $[q]$.
+\item For every $q\ge1$, $\ML_q(Y)$ implies $\KL_q(Y)$.
+\item For $a\ge1$, $\ML_{2^a}(V_aX)\iff\ML(X)$, and $\KL(X)$ implies
+  $\KL_{2^a}(V_aX)$.
+\item The definitions agree with those of~\cite{klr}: $\KL_2(V_1X)$ is
+  equivalent to binary KL randomness of $X$ in the sense of~\cite{klr},
+  $\ML_2(V_1X)$ to Martin-L\"of randomness of $X$ in that sense, and
+  $\KL_4(V_2X)$ to the base-four KL randomness of~\cite{klr} for the digits
+  $2X(2n)+X(2n+1)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}[Proof sketch]
+(1) Read $Y$ in order and stake everything on the known next digit; the capital
+after $n$ digits is $q^n$. (2) A test is determined by a program; there are
+countably many, and the class covered by each test is null. (3) Ville's
+inequality holds for adaptive reading: for a scan rule $\pi$ and a capital
+process $d$, $\lambda_q\{Y:\exists t\ d(\sigma_t)>2^m\}\le2^{-m}$. This follows
+by stopping the transcript tree when the capital first exceeds $2^m$, using
+that a given transcript of length $n$ occurs with probability $q^{-n}$ because
+it reads $n$ distinct positions. Rational approximations of $d$ turn these
+classes into a test. (4) is Proposition~\ref{prop:ml-base}, and
+Proposition~\ref{prop:divides} with $a=1$. (5) follows from
+Theorem~\ref{thm:bridge} and the equivalence, proved in~\cite{klr}, between
+base-four KL randomness and resistance to binary strategies that read
+aligned pairs of bits.
+\end{proof}
+
+\section{The formalization}\label{sec:formal}
+
+The formal development is the Lean library \lean{KLBase}, available at
+\url{https://github.com/jadentorres52/klr-pow2-bases}. It is built on~\cite{klr}
+at commit \lean{4fbf830}, with Lean~4.36.0 and Mathlib~v4.36.0. The file
+\lean{KLBase/Statement.lean} imports only Mathlib and fixes the definitions of
+$V_a$, $\KL_q$, $\ML_q$ and the statements
+\begin{small}
+\begin{verbatim}
+def MainStatement : Prop :=
+  ∀ a c : ℕ, 1 ≤ a → 1 ≤ c →
+    ((∀ X : ℕ → Bool, KLRandom (2 ^ a) (baseView a X) →
+        KLRandom (2 ^ c) (baseView c X)) ↔ a ∣ c)
+
+def MilestoneStatement : Prop :=
+  (∃ X : ℕ → Bool, KLRandom 4 (baseView 2 X) ∧ ¬KLRandom 8 (baseView 3 X)) ∧
+    (∃ X : ℕ → Bool, KLRandom 8 (baseView 3 X) ∧ ¬KLRandom 4 (baseView 2 X))
+\end{verbatim}
+\end{small}
+which are proved as \lean{KLBase.mainStatement} and
+\lean{KLBase.milestoneStatement}. The results of this paper correspond to the
+following declarations, all in the namespace \lean{KLBase}.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Result & Lean declaration\\
+\midrule
+Theorem~\ref{thm:main} & \lean{mainStatement}\\
+Corollary~\ref{cor:4-8} & \lean{milestoneStatement}, \lean{exists\_separation\_of\_not\_dvd}\\
+Theorem~\ref{thm:split-intro} & \lean{klRandom\_even\_or\_odd}\\
+Theorem~\ref{thm:bridge} & \lean{klRandom\_baseView\_iff}\\
+Proposition~\ref{prop:divides} & \lean{BlockRespecting.of\_dvd}, \lean{klRandom\_baseView\_of\_dvd}\\
+Lemma~\ref{lem:reads} & \lean{BlockRespecting.reads\_iff}\\
+Proposition~\ref{prop:ml-base} & \lean{map\_baseView}, \lean{mlRandom\_baseView\_iff}\\
+Lemma~\ref{lem:selection} & \lean{Selection.not\_martinLofRandom\_of\_comp}\\
+Lemma~\ref{lem:scheduler} & \lean{BlockScheduler.not\_blockRespectingRandom\_of\_bets}\\
+Theorem~\ref{thm:block-split} & \lean{BlockSplitting.blockRespectingRandom\_even\_or\_odd}\\
+Lemma~\ref{lem:residue-pools} & \lean{ResiduePools.exists\_fixed\_partitions\_residue\_pools}\\
+Lemma~\ref{lem:shift} & \lean{ResiduePools.goodPool\_map\_add}\\
+Lemma~\ref{lem:projected} & \lean{ResidueDescription.not\_martinLofRandom\_sel\_of\_blocks}\\
+Theorem~\ref{thm:construction} & \lean{ResidueConstruction.}\\
+ & \lean{exists\_blockRespectingRandom\_residues\_not\_martinLofRandom}\\
+Proposition~\ref{prop:audit} & \lean{not\_klRandom\_of\_computable}, \lean{exists\_mlRandom},\\
+ & \lean{MLRandom.klRandom\_of\_neZero}, \lean{klRandom\_baseView\_of\_baseTwo},\\
+ & \lean{klRandom\_baseView\_one\_iff}, \lean{klRandom\_baseView\_two\_iff},\\
+ & \lean{mlRandom\_baseView\_one\_iff}, \lean{baseView\_two\_val}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Theorem~\ref{thm:LM} is not a separate declaration; our proof applies the
+following two theorems of~\cite{klr} directly:
+\begin{center}
+\lean{Klr.ConfinedStageConstruction.exists\_sequence},\qquad
+\lean{Klr.BlockRandomness.ae\_not\_succeeds}.
+\end{center}
+The splitting proof uses the clopen martingales, the reserve and
+the witness times of~\cite{klr} (namespace \lean{Klr.Splitting}). The command
+\lean{lake build} checks the whole development, and \lean{\#print axioms}
+reports only \lean{propext}, \lean{Classical.choice} and \lean{Quot.sound} for
+every declaration in the table (script \lean{scripts/AxiomCheck.lean}).
+
+\section{Remarks}
+
+\begin{enumerate}[label=\arabic*.]
+\item Theorem~\ref{thm:split-intro} is the even/odd case for alphabets of size
+  $2^c$. Splits along arbitrary computable sets of digits, and alphabets whose
+  size is not a power of two, are not treated here.
+\item Bases that are not powers of a common base, such as $2$ and $3$, are
+  not addressed: the method uses the alignment of digit boundaries inside one
+  binary expansion.
+\item All statements are for the convention of total strategies with uniformly
+  computable real capital (Definition~\ref{def:strategy}), the convention
+  of~\cite{klr}.
+\end{enumerate}
+
+% TODO: adjust the acknowledgement as appropriate.
+\subsection*{Acknowledgements}
+The Lean formalization and a first draft of this paper were produced with the
+assistance of Claude (Anthropic).
+
+\begin{thebibliography}{99}
+
+\bibitem{Bienvenu}
+L.~Bienvenu, \emph{Caract\'erisations de l'al\'eatoire par les jeux:
+impr\'edictibilit\'e et stochasticit\'e}, PhD thesis, Universit\'e de
+Provence, 2008.
+
+\bibitem{Lean4}
+L.~de~Moura and S.~Ullrich, The Lean~4 theorem prover and programming language,
+in \emph{Automated Deduction -- CADE 28}, Lecture Notes in Comput.\ Sci.\ 12699,
+Springer, 2021, pp.~625--635.
+
+\bibitem{DH}
+R.~G.~Downey and D.~R.~Hirschfeldt, \emph{Algorithmic Randomness and
+Complexity}, Springer, 2010.
+
+\bibitem{KH}
+B.~Kjos-Hanssen, Base dependence and lowness for Kolmogorov--Loveland
+randomness, arXiv:2611.39150, 2026.
+
+\bibitem{klr}
+B.~Kjos-Hanssen, \emph{KL and Martin-L\"of randomness}, Lean formalization,
+\url{https://github.com/bjoernkjoshanssen/klr}, commit \texttt{4fbf830}, 2026.
+
+\bibitem{LM}
+C.~Liu and B.~Meng, Separating Kolmogorov--Loveland randomness from
+Martin-L\"of randomness, arXiv:2611.31004, 2026.
+
+\bibitem{Mathlib}
+The mathlib Community, The Lean mathematical library, in \emph{Proceedings of
+the 9th ACM SIGPLAN International Conference on Certified Programs and Proofs
+(CPP 2020)}, ACM, 2020, pp.~367--381.
+
+\bibitem{Merkle03}
+W.~Merkle, The complexity of stochastic sequences, in \emph{Proceedings of the
+18th Annual IEEE Conference on Computational Complexity (CCC 2003)}, 2003,
+pp.~230--235.
+
+\bibitem{MMNRS}
+W.~Merkle, J.~S.~Miller, A.~Nies, J.~Reimann and F.~Stephan,
+Kolmogorov--Loveland randomness and stochasticity, \emph{Ann. Pure Appl. Logic}
+\textbf{138} (2006), 183--210.
+
+\bibitem{MN}
+J.~S.~Miller and A.~Nies, Randomness and computability: open questions,
+\emph{Bull. Symbolic Logic} \textbf{12} (2006), 390--410.
+
+\bibitem{Nies}
+A.~Nies, \emph{Computability and Randomness}, Oxford University Press, 2009.
+
+\end{thebibliography}
+
+\end{document}

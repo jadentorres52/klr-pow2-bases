@@ -24,8 +24,8 @@ propositions. The proofs live in `KLBase.Main`.
   a position twice; before each read it bets fairly over the `q` possible
   digits, with a nonnegative real capital process that is uniformly
   computable. Success means unbounded capital. For `q = 2` and `q = 4` these
-  are the conventions of the `klr` repository (proved equivalent in
-  `KLBase.Agreement`).
+  are the conventions of the `klr` repository (proved equivalent by the
+  agreement theorems in `KLBase/Audit.lean`).
 * `MLRandom q Y` is Martin-Löf randomness for the uniform product measure on
   `ℕ → Fin q`, with uniformly c.e. tests of measure at most `2⁻ⁿ`.
 

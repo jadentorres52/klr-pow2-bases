@@ -59,6 +59,14 @@ default targets); 0 `sorry` in `KLBase/`; `#print axioms` on every advertised th
 `KLBase/Statement.lean` frozen after the audit; sha256
 `1dc7ce921d1cc88f943727672bdbb465d61a6c04c64453df19a1e075d9d511ab`.
 
+2026-12-04: comment-only edit of `KLBase/Statement.lean` (the module docstring pointed to a
+nonexistent `KLBase.Agreement`; it now points to the agreement theorems in `KLBase/Audit.lean`).
+Definitions and statements are unchanged; new sha256
+`7c720fe7b5a192fe7ba8195bf024b9c76659aba7d319e71063a4ded05af5141b`.
+`scripts/AxiomCheck.lean` now covers every declaration listed in the preprint's table.
+
+Preprint: `paper/klr-pow2-bases.tex` (LaTeX source of the written proof).
+
 Sorry history: drafts were written with 0 `sorry` and compiled module by module once Mathlib
 finished building; all errors were ordinary elaboration fixes (lemma names, rewrite directions,
 an expensive `Computable` unification replaced by `of_eq`).
