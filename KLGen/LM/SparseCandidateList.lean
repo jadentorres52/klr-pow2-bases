@@ -16,7 +16,7 @@ proved for actual finite sample spaces in the imported modules.
 
 namespace KLGen.SparseCandidateList
 
-open Klr.FiniteProbability Klr.SampleConcentration SparseCandidate KLBase
+open Klr.FiniteProbability Klr.SampleConcentration SparseCandidate
 
 variable {𝔭 : ℕ} [Fact 𝔭.Prime]
 
@@ -115,7 +115,7 @@ theorem exists_goodList_above (τ θ : ℝ) (hτ : 0 < τ) (hθ : 0 < θ) (R : �
     ∃ r ≥ R, ∃ z : Fin (Klr.SparseParameters.listSize r) →
       Candidate 𝔭 (Klr.SparseParameters.blockSize r) (Klr.SparseParameters.supportSize r) r,
       IsGood z τ θ := by
-  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (eventually_exists_goodList τ θ hτ hθ)
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.mp (eventually_exists_goodList (𝔭 := 𝔭) τ θ hτ hθ)
   exact ⟨max R N, le_max_left _ _, hN _ (le_max_right _ _)⟩
 
 end KLGen.SparseCandidateList

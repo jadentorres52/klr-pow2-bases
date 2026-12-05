@@ -31,8 +31,8 @@ theorem computable_trial : Computable₂ (trial 𝔭) := by
     exact h.of_eq fun _ => by simp [Bool.cond_eq_ite]
   exact Computable.bind_decode_iff.mpr hf
 
-/-- Actual partial-recursive exhaustive search through code-list encodings. -/
 variable (𝔭) in
+/-- Actual partial-recursive exhaustive search through code-list encodings. -/
 def search (p : Parameters) : Part CodeList := Nat.rfindOpt (trial 𝔭 p)
 
 theorem partrec_search : Partrec (search 𝔭) := Partrec.rfindOpt computable_trial
@@ -79,8 +79,8 @@ def encodeParameters (p : Parameters) : ℕ :=
 
 theorem computable_encodeParameters : Computable encodeParameters := Computable.encode
 
-/-- One fixed Mathlib partial-recursive program implements the parameterized search. -/
 variable (𝔭) in
+/-- One fixed Mathlib partial-recursive program implements the parameterized search. -/
 theorem exists_search_program : ∃ e : Nat.Partrec.Code, ∀ p : Parameters,
     e.eval (encodeParameters p) = (search 𝔭 p).map Encodable.encode := by
   obtain ⟨e, he⟩ := Nat.Partrec.Code.exists_code.mp (partrec_search (𝔭 := 𝔭))
@@ -90,8 +90,8 @@ theorem exists_search_program : ∃ e : Nat.Partrec.Code, ∀ p : Parameters,
   rw [@Encodable.encodek Parameters (inferInstance : Primcodable Parameters).toEncodable p]
   simp only [Part.coe_some, Part.bind_some]
 
-/-- Fix an actual program for the search, without making a program-size claim. -/
 variable (𝔭) in
+/-- Fix an actual program for the search, without making a program-size claim. -/
 noncomputable def searchProgram : Nat.Partrec.Code :=
   Classical.choose (exists_search_program 𝔭)
 

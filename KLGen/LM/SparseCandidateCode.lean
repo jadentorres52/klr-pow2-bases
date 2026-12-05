@@ -100,11 +100,11 @@ theorem entry_code_eq_zero (c : Candidate 𝔭 M m r) (i j : ℕ)
   change ((List.ofFn (fun i : Fin r => List.ofFn
     (fun j : Fin M => (paddedColumns c j i).val))).getD i []).getD j 0 = 0
   rw [AffineCode.getD_ofFn _ ⟨i, hi⟩, AffineCode.getD_ofFn _ ⟨j, hj⟩, hp]
-  rfl
+  simp
 
 /-- The executable mask checker on the padded code is exactly the candidate
 rank-preservation predicate on the corresponding unread pool positions. -/
-theorem maskedFullRank_code (c : Candidate 𝔭 M m r) (d : List (Fin 𝔯)) :
+theorem maskedFullRank_code (c : Candidate 𝔭 M m r) (d : List Bool) :
     SparseSearch.maskedFullRank 𝔭 (code c) d = true ↔
       ¬ BadRank (Klr.SparseListCode.maskSet M d) c := by
   classical
@@ -120,7 +120,7 @@ theorem maskedFullRank_code (c : Candidate 𝔭 M m r) (d : List (Fin 𝔯)) :
   simpa only [BadRank, not_not] using
     padded_restricted_surjective_iff c (Klr.SparseListCode.maskSet M d)
 
-theorem maskedFullRank_code_false (c : Candidate 𝔭 M m r) (d : List (Fin 𝔯)) :
+theorem maskedFullRank_code_false (c : Candidate 𝔭 M m r) (d : List Bool) :
     (!SparseSearch.maskedFullRank 𝔭 (code c) d) = true ↔
       BadRank (Klr.SparseListCode.maskSet M d) c := by
   classical

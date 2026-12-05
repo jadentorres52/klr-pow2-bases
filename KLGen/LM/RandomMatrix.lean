@@ -111,7 +111,7 @@ def FullRowRank (B : ModMatrix 𝔭 ι r) : Prop :=
   Function.Surjective (columnMap B (K := ZMod 𝔭))
 
 /-- The finite sample space of full-row-rank matrices. -/
-abbrev FullRankMatrix (𝔭 : ℕ) (ι : Type*) [Fintype ι] (r : ℕ) :=
+abbrev FullRankMatrix (𝔭 : ℕ) [Fact 𝔭.Prime] (ι : Type*) [Fintype ι] (r : ℕ) :=
   ↥{B : ModMatrix 𝔭 ι r | FullRowRank B}
 
 noncomputable instance fullRankMatrixFintype : Fintype (FullRankMatrix 𝔭 ι r) :=

@@ -26,8 +26,8 @@ variable {𝔯 𝔭 : ℕ} [NeZero 𝔯] [Fact 𝔭.Prime]
 
 variable {M m r : ℕ}
 
-/-- A coded column, read at the dimensions guaranteed by `GoodEntry`. -/
 variable (𝔭) in
+/-- A coded column, read at the dimensions guaranteed by `GoodEntry`. -/
 def columns (a : Entry) (M r : ℕ) (j : Fin M) (i : Fin r) : ZMod 𝔭 :=
   ((entry (rows a.2) i.val j.val : ℕ) : ZMod 𝔭)
 
@@ -128,14 +128,14 @@ theorem block_support_subset (e : Fin M → ℕ) (he : Function.Injective e)
 theorem block_matrix_single (e : Fin M → ℕ) (he : Function.Injective e)
     (a : Entry) (ha : GoodEntry 𝔭 M m r a) (y : Fin r → ZMod 𝔭)
     (j : support M a) :
-    (block (𝔯 := 𝔯) e he a ha y).matrix (Pi.single (positionEquiv e he a j) 1) =
+    (block (𝔯 := 𝔯) e he a ha y).matrix (Pi.single (positionEquiv e he a j) (1 : ZMod 𝔭)) =
       columns 𝔭 a M r j.val := by
   classical
-  have hp : pullback e he a (Pi.single (positionEquiv e he a j) 1) = Pi.single j 1 := by
+  have hp : pullback e he a (Pi.single (positionEquiv e he a j) (1 : ZMod 𝔭)) = Pi.single j 1 := by
     ext k
     simp [pullback, Pi.single_apply, (positionEquiv e he a).injective.eq_iff]
   change restrictedMap (columns 𝔭 a M r) (support M a)
-    (pullback e he a (Pi.single (positionEquiv e he a j) 1)) = _
+    (pullback e he a (Pi.single (positionEquiv e he a j) (1 : ZMod 𝔭))) = _
   rw [hp]
   exact columnMap_single _ j
 

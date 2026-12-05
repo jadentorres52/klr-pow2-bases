@@ -117,12 +117,12 @@ theorem computable_productEntry :
 variable (𝔭) in
 /-- Finite verification of a supplied right inverse modulo `𝔭`. -/
 def valid (c : Data) : Bool :=
-  EffectiveScan.boundedAll (fun i => EffectiveScan.boundedAll
+  Klr.EffectiveScan.boundedAll (fun i => Klr.EffectiveScan.boundedAll
     (fun j => decide (productEntry 𝔭 c i j = if i = j then 1 else 0)) (rank c)) (rank c)
 
 theorem valid_eq_true (c : Data) : valid 𝔭 c = true ↔
     ∀ i < rank c, ∀ j < rank c, productEntry 𝔭 c i j = if i = j then 1 else 0 := by
-  simp only [valid, EffectiveScan.boundedAll_eq_true, decide_eq_true_eq]
+  simp only [valid, Klr.EffectiveScan.boundedAll_eq_true, decide_eq_true_eq]
 
 theorem computable_valid : Computable (valid 𝔭) := by
   have hp : Computable (fun p : (Data × ℕ) × ℕ =>
@@ -134,18 +134,18 @@ theorem computable_valid : Computable (valid 𝔭) := by
     have hcol : Computable (fun p : (Data × ℕ) × ℕ => p.2) := Computable.snd
     have he := (computable_productEntry (𝔭 := 𝔭)).comp (hd.pair (hrow.pair hcol))
     have hi : Computable (fun p : (Data × ℕ) × ℕ => if p.1.2 = p.2 then 1 else 0) :=
-      Computable.ite (Primrec.eq.decide.to_comp.comp hrow hcol |>.of_eq fun _ => rfl)
-        (Computable.const 1) (Computable.const 0)
+      (Computable.cond (Primrec.eq.decide.to_comp.comp hrow hcol) (Computable.const 1)
+        (Computable.const 0)).of_eq fun p => by simp [Bool.cond_decide]
     have hc := Primrec.eq.decide.to_comp.comp he hi
     exact hc.of_eq fun _ => rfl
   have hr : Computable (fun p : Data × ℕ => rank p.1) :=
     computable_rank.comp Computable.fst
-  have inner := (EffectiveScan.computable_boundedAll
+  have inner := (Klr.EffectiveScan.computable_boundedAll
     (p := fun p : Data × ℕ => fun j =>
       decide (productEntry 𝔭 p.1 p.2 j = if p.2 = j then 1 else 0)) hp).comp
       (Computable.id.pair hr)
-  have hc := (EffectiveScan.computable_boundedAll
-    (p := fun c : Data => fun i => EffectiveScan.boundedAll
+  have hc := (Klr.EffectiveScan.computable_boundedAll
+    (p := fun c : Data => fun i => Klr.EffectiveScan.boundedAll
       (fun j => decide (productEntry 𝔭 c i j = if i = j then 1 else 0)) (rank c)) inner).comp
     (Computable.id.pair computable_rank)
   exact hc.of_eq fun _ => rfl
@@ -182,8 +182,7 @@ theorem valid_iff_right_inverse [Fact 𝔭.Prime] (c : Data) :
   · intro h i hi j hj
     have hv := value_productEntry (𝔭 := 𝔭) c ⟨i, hi⟩ ⟨j, hj⟩
     rw [h] at hv
-    have hlt := sumMod_lt hp.pos (fun k => entry (rows c) i k * entry (certificate c) k j)
-      (width c)
+    have hlt : productEntry 𝔭 c i j < 𝔭 := sumMod_lt hp.pos _ _
     by_cases he : i = j
     · subst j
       simp only [Matrix.one_apply_eq, if_true] at hv ⊢
@@ -205,6 +204,8 @@ theorem surjective_of_valid [Fact 𝔭.Prime] (c : Data) (hc : valid 𝔭 c = tr
   refine ⟨Matrix.mulVec (rightMatrix 𝔭 c) y, ?_⟩
   rw [Matrix.mulVecLin_apply, Matrix.mulVec_mulVec, (valid_iff_right_inverse c).mp hc,
     Matrix.one_mulVec]
+
+variable [NeZero 𝔯]
 
 variable (𝔯 𝔭) in
 /-- The actual finite affine event decoded from this system. -/
@@ -230,8 +231,6 @@ theorem uniformMeasure_affineEvent_of_surjective [NeZero 𝔯] [Fact 𝔭.Prime]
     rw [← hx]
     change D (extendUnread ∅ (fun i => x i.val)) = D x
     congr 1
-    funext i
-    simp [extendUnread]
   have h := uniformMeasure_observed_inter_affine (𝔯 := 𝔯) hpr e he D (∅ : Set ι)
     (fun _ => True) y hsurj
   have huniv : FiniteStage.observedEvent (𝔯 := 𝔯) e (∅ : Set ι) (fun _ => True) = Set.univ := by

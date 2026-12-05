@@ -22,7 +22,7 @@ variable {𝔭 : ℕ}
 /-- Zero every column whose mask bit is false. -/
 def maskCode (c : Data) (d : List Bool) : Data :=
   (c.1, (Klr.SparseSearch.tabulate (fun i => Klr.SparseSearch.tabulate
-    (fun j => if d.getD j false then entry (rows c) i j else 0) (width c)) (rank c),
+    (fun j => bif d.getD j false then entry (rows c) i j else 0) (width c)) (rank c),
       (syndrome c, certificate c)))
 
 @[simp] theorem width_maskCode (c : Data) (d : List Bool) : width (maskCode c d) = width c := rfl
@@ -42,12 +42,12 @@ theorem computable_maskCode : Computable₂ maskCode := by
   have hb := (Primrec.list_getD false).to_comp.comp hd hj
   have hrow := (Klr.SparseSearch.computable_tabulate
     (f := fun p : (Data × List Bool) × ℕ => fun j =>
-      if p.1.2.getD j false then entry (rows p.1.1) p.2 j else 0)
+      bif p.1.2.getD j false then entry (rows p.1.1) p.2 j else 0)
     (Computable.cond hb he (Computable.const 0))).comp
       (Computable.id.pair (computable_width.comp (Computable.fst.comp Computable.fst)))
   have hrows := (Klr.SparseSearch.computable_tabulate
     (f := fun p : Data × List Bool => fun i => Klr.SparseSearch.tabulate
-      (fun j => if p.2.getD j false then entry (rows p.1) i j else 0) (width p.1)) hrow).comp
+      (fun j => bif p.2.getD j false then entry (rows p.1) i j else 0) (width p.1)) hrow).comp
       (Computable.id.pair (computable_rank.comp Computable.fst))
   have hresult := (Computable.fst.comp Computable.fst).pair
     (hrows.pair ((computable_syndrome.comp Computable.fst).pair
@@ -60,7 +60,7 @@ theorem matrix_maskCode (c : Data) (d : List Bool) :
   change Fin (rank c) at i
   change Fin (width c) at j
   change (((Klr.SparseSearch.tabulate (fun i => Klr.SparseSearch.tabulate
-    (fun j => if d.getD j false then entry (rows c) i j else 0) (width c)) (rank c)).getD i.val []
+    (fun j => bif d.getD j false then entry (rows c) i j else 0) (width c)) (rank c)).getD i.val []
       |>.getD j.val 0 : ℕ) : ZMod 𝔭) = _
   rw [Klr.SparseSearch.getD_tabulate _ i.isLt, Klr.SparseSearch.getD_tabulate _ j.isLt]
   cases d.getD j.val false <;> simp [matrix]
@@ -72,13 +72,13 @@ def selectedColumns (c : Data) (d : List Bool) : Finset (Fin (width c)) :=
 @[simp] theorem mem_selectedColumns (c : Data) (d : List Bool) (j : Fin (width c)) :
     j ∈ selectedColumns c d ↔ d.getD j.val false = true := by simp [selectedColumns]
 
+variable [Fact 𝔭.Prime]
+
 theorem mulVecLin_eq_columnMap {m r : ℕ}
     (A : Matrix (Fin r) (Fin m) (ZMod 𝔭)) :
-    A.mulVecLin = columnMap (fun j i => A i j) := by
+    A.mulVecLin = columnMap (K := ZMod 𝔭) (fun j i => A i j) := by
   ext x i
   simp [columnMap, Matrix.mulVec, dotProduct, mul_comm]
-
-variable [Fact 𝔭.Prime]
 
 variable (𝔭) in
 /-- A computable check of full row rank on only the selected columns. -/

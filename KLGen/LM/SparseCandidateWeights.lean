@@ -18,7 +18,7 @@ indices costs only the factor `1 / (1 - θ)` in the support-weight bound.
 
 namespace KLGen.SparseCandidateWeights
 
-open SparseCandidate Klr.SampleConcentration KLBase
+open SparseCandidate Klr.SampleConcentration
 open scoped BigOperators
 
 variable {𝔭 : ℕ} [Fact 𝔭.Prime]

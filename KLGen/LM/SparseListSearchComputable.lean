@@ -55,7 +55,7 @@ theorem computable_offSupportCheck : Computable₂ offSupportCheck := by
       hrow).comp (Computable.id.pair hr)
   exact hall.of_eq fun _ => rfl
 
-theorem computable_entryCheck : Computable₂ (entryCheck 𝔭) := by
+theorem computable_entryCheck [Fact 𝔭.Prime] : Computable₂ (entryCheck 𝔭) := by
   have hp : Computable (fun p : Parameters × Entry => p.1) := Computable.fst
   have hm : Computable (fun p : Parameters × Entry => p.2.1) :=
     Computable.fst.comp Computable.snd

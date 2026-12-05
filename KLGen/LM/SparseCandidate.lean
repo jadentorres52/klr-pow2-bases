@@ -25,7 +25,7 @@ variable {𝔭 : ℕ} [Fact 𝔭.Prime]
 variable {M m r : ℕ}
 
 /-- The support and full-rank matrix are sampled independently and uniformly. -/
-abbrev Candidate (𝔭 M m r : ℕ) := Support M m × FullRankMatrix 𝔭 (Fin m) r
+abbrev Candidate (𝔭 : ℕ) [Fact 𝔭.Prime] (M m r : ℕ) := Support M m × FullRankMatrix 𝔭 (Fin m) r
 
 /-- A fixed enumeration of the positions of a size-`m` support. -/
 noncomputable def supportEquiv (S : Support M m) : Fin m ≃ S.val :=

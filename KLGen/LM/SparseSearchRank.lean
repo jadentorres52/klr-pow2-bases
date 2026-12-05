@@ -109,11 +109,11 @@ theorem computable_rowValue :
 variable (𝔭) in
 /-- Check the entire coded equation `A x = y` modulo `𝔭` by a bounded row loop. -/
 def mapsTo (c : Data) (x y : List ℕ) : Bool :=
-  EffectiveScan.boundedAll (fun i => decide (rowValue 𝔭 c x i = y.getD i 0 % 𝔭)) (rank c)
+  Klr.EffectiveScan.boundedAll (fun i => decide (rowValue 𝔭 c x i = y.getD i 0 % 𝔭)) (rank c)
 
 theorem mapsTo_eq_true (c : Data) (x y : List ℕ) : mapsTo 𝔭 c x y = true ↔
     (matrix 𝔭 c).mulVecLin (wordVector (width c) x) = wordVector (rank c) y := by
-  rw [mapsTo, EffectiveScan.boundedAll_eq_true]
+  rw [mapsTo, Klr.EffectiveScan.boundedAll_eq_true]
   constructor
   · intro h
     funext i
@@ -123,8 +123,8 @@ theorem mapsTo_eq_true (c : Data) (x y : List ℕ) : mapsTo 𝔭 c x y = true �
     apply decide_eq_true
     have hv := (value_rowValue (𝔭 := 𝔭) c x ⟨i, hi⟩).trans (congrFun h ⟨i, hi⟩)
     simp only [wordVector] at hv
-    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt
-      (sumMod_lt hp.out.pos _ _)] at hv
+    have hlt : rowValue 𝔭 c x i < 𝔭 := sumMod_lt hp.out.pos _ _
+    rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt hlt] at hv
     exact hv
 
 theorem computable_mapsTo :
@@ -140,7 +140,7 @@ theorem computable_mapsTo :
   have hr := Primrec.nat_mod.to_comp.comp ((Primrec.list_getD (0 : ℕ)).to_comp.comp hy hi)
     (Computable.const 𝔭)
   have hp' := Primrec.eq.decide.to_comp.comp hl hr
-  have hc := (EffectiveScan.computable_boundedAll
+  have hc := (Klr.EffectiveScan.computable_boundedAll
     (p := fun p : Data × (List ℕ × List ℕ) => fun i =>
       decide (rowValue 𝔭 p.1 p.2.1 i = p.2.2.getD i 0 % 𝔭)) hp').comp
       (Computable.id.pair (computable_rank.comp Computable.fst))
@@ -168,12 +168,12 @@ theorem fullRank_eq_true (c : Data) :
   · intro h v
     let y := List.ofFn (fun i => (v i).val)
     obtain ⟨x, _, hx⟩ := h y (ofFn_val_mem_words v)
-    exact ⟨wordVector (width c) x, by simpa [y] using (mapsTo_eq_true c x y).mp hx⟩
+    exact ⟨wordVector (width c) x, by simpa [y] using (mapsTo_eq_true (𝔭 := 𝔭) c x y).mp hx⟩
   · intro h y _
     obtain ⟨v, hv⟩ := h (wordVector (rank c) y)
     let x := List.ofFn (fun i => (v i).val)
     refine ⟨x, ofFn_val_mem_words v, ?_⟩
-    apply (mapsTo_eq_true c x y).mpr
+    apply (mapsTo_eq_true (𝔭 := 𝔭) c x y).mpr
     simpa [x] using hv
 
 theorem computablePred_fullRowRank :

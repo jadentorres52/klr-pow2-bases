@@ -40,8 +40,8 @@ theorem computable_parameters (τ θ : ℚ) : Computable (parameters τ θ) := b
     (hJ.pair ((Computable.const τ).pair (Computable.const θ)))))
   exact hc.of_eq fun _ => rfl
 
-/-- The effective candidate-list construction. Smaller ranks may diverge. -/
 variable (𝔭) in
+/-- The effective candidate-list construction. Smaller ranks may diverge. -/
 def construct (τ θ : ℚ) (r : ℕ) : Part CodeList := search 𝔭 (parameters τ θ r)
 
 theorem partrec_construct (τ θ : ℚ) : Partrec (construct 𝔭 τ θ) :=
@@ -69,9 +69,9 @@ theorem eventually_construct_good (τ θ : ℚ) (hτ : 0 < τ) (hθ : 0 < θ) :
   obtain ⟨L, hL⟩ := Part.dom_iff_mem.mp hr
   exact ⟨L, hL, construct_spec hL⟩
 
+variable (𝔭) in
 /-- One actual Mathlib program implements the construction at the fixed
 rational thresholds. No bound on its fixed header size is needed here. -/
-variable (𝔭) in
 theorem exists_construct_program (τ θ : ℚ) : ∃ e : Nat.Partrec.Code, ∀ r : ℕ,
     e.eval r = (construct 𝔭 τ θ r).map Encodable.encode := by
   obtain ⟨e, he⟩ := Nat.Partrec.Code.exists_code.mp (partrec_construct (𝔭 := 𝔭) τ θ)

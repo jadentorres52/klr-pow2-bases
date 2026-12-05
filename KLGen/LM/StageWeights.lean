@@ -201,31 +201,35 @@ theorem lintegral_transcript (μ : Measure (ℕ → Fin 𝔯)) (π : ScanRule �
     ∫⁻ X, g (π.transcript X n) ∂μ =
       ∑ a : Fin n → Fin 𝔯, g (List.ofFn a) *
         μ (StoppingTranscript.inputEvent π (List.ofFn a)) := by
-  have hmeas := HorizonLaw.measurable_prefixAnswers (𝔭 := 𝔭) π n
+  have hmeas := HorizonLaw.measurable_prefixAnswers π n
   calc ∫⁻ X, g (π.transcript X n) ∂μ
       = ∫⁻ X, (fun a => g (List.ofFn a)) (HorizonLaw.prefixAnswers π n X) ∂μ := by
         simp only [HorizonLaw.ofFn_prefixAnswers]
     _ = ∫⁻ a, g (List.ofFn a) ∂(μ.map (HorizonLaw.prefixAnswers π n)) :=
-        (lintegral_map (measurable_of_countable _) hmeas).symm
+        (lintegral_map (μ := μ) (f := fun a : Fin n → Fin 𝔯 => g (List.ofFn a))
+          (measurable_of_countable _) hmeas).symm
     _ = ∑ a, g (List.ofFn a) * μ.map (HorizonLaw.prefixAnswers π n) {a} := lintegral_fintype _
     _ = _ := by
         refine Finset.sum_congr rfl fun a _ => ?_
         rw [Measure.map_apply hmeas (measurableSet_singleton a),
-          HorizonLaw.prefixAnswers_preimage_singleton (𝔭 := 𝔭)]
+          HorizonLaw.prefixAnswers_preimage_singleton]
 
 /-- The next answer, as a function of the input. -/
 theorem measurable_nextAnswer (π : ScanRule 𝔯) (n : ℕ) :
     Measurable (fun X : ℕ → Fin 𝔯 => X (π.query (π.transcript X n))) := by
-  have h := DropEvents.measurable_transcript_eval (𝔭 := 𝔭) π (n + 1)
+  have h := DropEvents.measurable_transcript_eval π (n + 1)
     (fun u : List (Fin 𝔯) => u.getLastD 0)
-  refine h.congr ?_
-  funext X
-  simp [ScanRule.transcript_succ]
+  have heq : (fun X : ℕ → Fin 𝔯 => X (π.query (π.transcript X n))) =
+      (fun X => (π.transcript X (n + 1)).getLastD 0) := by
+    funext X
+    simp [ScanRule.transcript_succ]
+  rw [heq]
+  exact h
 
 theorem inputEvent_inter_next (π : ScanRule 𝔯) (v : List (Fin 𝔯)) (e : Fin 𝔯) :
     StoppingTranscript.inputEvent π v ∩ {X | X (π.query (π.transcript X v.length)) = e} =
       StoppingTranscript.inputEvent π (v ++ [e]) := by
-  rw [BlockProductAnswer.inputEvent_snoc (𝔭 := 𝔭)]
+  rw [BlockProductAnswer.inputEvent_snoc]
   ext X
   constructor
   · rintro ⟨hv, he⟩
@@ -250,7 +254,7 @@ theorem lintegral_transcript_next (μ : Measure (ℕ → Fin 𝔯)) (π : ScanRu
   classical
   let D : Fin 𝔯 → Set (ℕ → Fin 𝔯) := fun e => {X | X (π.query (π.transcript X n)) = e}
   have hD : ∀ e, MeasurableSet (D e) := fun e =>
-    measurable_nextAnswer (𝔭 := 𝔭) π n (measurableSet_singleton e)
+    measurable_nextAnswer π n (measurableSet_singleton e)
   have hpt : ∀ X, g (π.transcript X n) (X (π.query (π.transcript X n))) =
       ∑ e : Fin 𝔯, (D e).indicator (fun Y => g (π.transcript Y n) e) X := by
     intro X
@@ -262,15 +266,15 @@ theorem lintegral_transcript_next (μ : Measure (ℕ → Fin 𝔯)) (π : ScanRu
     · intro h
       exact absurd (Finset.mem_univ _) h
   have hm : ∀ e, Measurable (fun Y => g (π.transcript Y n) e) := fun e =>
-    DropEvents.measurable_transcript_eval (𝔭 := 𝔭) π n (fun v => g v e)
+    DropEvents.measurable_transcript_eval π n (fun v => g v e)
   simp_rw [hpt]
-  rw [lintegral_finset_sum _ (fun e _ => (hm e).indicator (hD e)), Finset.sum_comm]
+  rw [lintegral_finsetSum _ (fun e _ => (hm e).indicator (hD e)), Finset.sum_comm]
   refine Finset.sum_congr rfl fun e _ => ?_
-  rw [lintegral_indicator (hD e), lintegral_transcript (𝔭 := 𝔭) (μ.restrict (D e)) π n]
+  rw [lintegral_indicator (hD e), lintegral_transcript (μ.restrict (D e)) π n (fun v => g v e)]
   refine Finset.sum_congr rfl fun a _ => ?_
   rw [Measure.restrict_apply' (hD e)]
   congr 2
-  have := inputEvent_inter_next (𝔭 := 𝔭) π (List.ofFn a) e
+  have := inputEvent_inter_next π (List.ofFn a) e
   rw [List.length_ofFn] at this
   exact this
 
@@ -289,12 +293,13 @@ theorem lintegral_wager_sq_le (μ : Measure (ℕ → Fin 𝔯)) (s : Strategy �
       ∫⁻ X, ENNReal.ofReal (realizedSq s X n) ∂μ := by
   classical
   have hr : (0 : ℝ) < 𝔯 := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne 𝔯)
-  rw [lintegral_transcript (𝔭 := 𝔭) μ s.scan n
+  rw [lintegral_transcript μ s.scan n
     (fun v => ENNReal.ofReal (if s.scan.query v ∈ G then (s.wager v) ^ 2 else 0))]
   have hpath : (fun X => ENNReal.ofReal (realizedSq s X n)) = fun X =>
       (fun v e => ENNReal.ofReal (((s.reserved.normalizedFraction v e : ℚ) : ℝ) ^ 2))
         (s.scan.transcript X n) (X (s.scan.query (s.scan.transcript X n))) := rfl
-  rw [hpath, lintegral_transcript_next (𝔭 := 𝔭)]
+  rw [hpath, lintegral_transcript_next μ s.scan n
+    (fun v e => ENNReal.ofReal (((s.reserved.normalizedFraction v e : ℚ) : ℝ) ^ 2))]
   refine Finset.sum_le_sum fun a _ => ?_
   by_cases hq : s.scan.query (List.ofFn a) ∈ G
   · simp only [hq, if_true]
@@ -310,7 +315,7 @@ theorem lintegral_wager_sq_le (μ : Measure (ℕ → Fin 𝔯)) (s : Strategy �
           ((𝔯 : ℝ≥0∞)⁻¹ * μ (StoppingTranscript.inputEvent s.scan (List.ofFn a))) := by
           rw [ENNReal.ofReal_mul (by positivity),
             ENNReal.ofReal_sum_of_nonneg (fun _ _ => sq_nonneg _),
-            ENNReal.ofReal_inv_of_pos hr, ENNReal.ofReal_natCast, Finset.sum_mul, Finset.mul_sum]
+            ENNReal.ofReal_inv_of_pos hr, ENNReal.ofReal_natCast, Finset.mul_sum, Finset.sum_mul]
           refine Finset.sum_congr rfl fun e _ => ?_
           ring
   · simp [hq]
@@ -322,8 +327,9 @@ theorem summable_realizedSq (s : Strategy 𝔯) (X : ℕ → Fin 𝔯) :
 
 theorem tsum_ofReal_realizedSq_le (s : Strategy 𝔯) (X : ℕ → Fin 𝔯) :
     (∑' t, ENNReal.ofReal (realizedSq s X t)) ≤ ENNReal.ofReal (1 / 2) := by
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun t => sq_nonneg _) (summable_realizedSq s X)]
-  exact ENNReal.ofReal_le_ofReal (tsum_le_of_sum_range_le (fun t => sq_nonneg _)
+  rw [← ENNReal.ofReal_tsum_of_nonneg (f := realizedSq s X) (fun t => sq_nonneg _)
+    (summable_realizedSq s X)]
+  exact ENNReal.ofReal_le_ofReal (Real.tsum_le_of_sum_range_le (fun t => sq_nonneg _)
     (fun n => s.reserved.pathFraction_sq_sum_le s.scan X n))
 
 /-- The all-time squared wagers charged to a finite support, as a time series. -/
@@ -353,21 +359,25 @@ theorem lintegral_sum_wagerAt_sq_le (μ : Measure (ℕ → Fin 𝔯)) [IsProbabi
   have hm1 : ∀ t, Measurable (fun X => ENNReal.ofReal
       (if s.scan.query (s.scan.transcript X t) ∈ G then (s.wager (s.scan.transcript X t)) ^ 2
         else 0)) := fun t =>
-    DropEvents.measurable_transcript_eval (𝔭 := 𝔭) s.scan t
+    DropEvents.measurable_transcript_eval s.scan t
       (fun v => ENNReal.ofReal (if s.scan.query v ∈ G then (s.wager v) ^ 2 else 0))
   have hm2 : ∀ t, Measurable (fun X => ENNReal.ofReal (realizedSq s X t)) := fun t => by
-    have := DropEvents.measurable_transcript_eval (𝔭 := 𝔭) s.scan (t + 1)
+    have := DropEvents.measurable_transcript_eval s.scan (t + 1)
       (fun u : List (Fin 𝔯) => ENNReal.ofReal
         (((s.reserved.normalizedFraction u.dropLast (u.getLastD 0) : ℚ) : ℝ) ^ 2))
-    refine this.congr ?_
-    funext X
-    simp [realizedSq, KLGen.ReservedRationalCapital.pathFraction, ScanRule.transcript_succ]
+    have heq : (fun X => ENNReal.ofReal (realizedSq s X t)) = (fun X =>
+        ENNReal.ofReal (((s.reserved.normalizedFraction (s.scan.transcript X (t + 1)).dropLast
+          ((s.scan.transcript X (t + 1)).getLastD 0) : ℚ) : ℝ) ^ 2)) := by
+      funext X
+      simp [realizedSq, KLGen.ReservedRationalCapital.pathFraction, ScanRule.transcript_succ]
+    rw [heq]
+    exact this
   rw [lintegral_tsum (fun t => (hm1 t).aemeasurable)]
   calc ∑' t, ∫⁻ X, ENNReal.ofReal
         (if s.scan.query (s.scan.transcript X t) ∈ G then (s.wager (s.scan.transcript X t)) ^ 2
           else 0) ∂μ
       ≤ ∑' t, ∫⁻ X, ENNReal.ofReal (realizedSq s X t) ∂μ :=
-        ENNReal.tsum_le_tsum fun t => lintegral_wager_sq_le (𝔭 := 𝔭) μ s G hfair t
+        ENNReal.tsum_le_tsum fun t => lintegral_wager_sq_le μ s G hfair t
     _ = ∫⁻ X, ∑' t, ENNReal.ofReal (realizedSq s X t) ∂μ :=
         (lintegral_tsum (fun t => (hm2 t).aemeasurable)).symm
     _ ≤ ∫⁻ _X, ENNReal.ofReal (1 / 2) ∂μ := lintegral_mono fun X => tsum_ofReal_realizedSq_le s X
@@ -410,7 +420,7 @@ theorem integral_sum_wagerAt_sq_le (μ : Measure (ℕ → Fin 𝔯)) [IsProbabil
     (Finset.measurable_sum G fun a _ =>
       (measurable_wagerAt s.scan s.wager a).pow_const 2).aestronglyMeasurable
   rw [integral_eq_lintegral_of_nonneg_ae hnn hmeas]
-  have h := lintegral_sum_wagerAt_sq_le (𝔭 := 𝔭) μ s G hfair
+  have h := lintegral_sum_wagerAt_sq_le μ s G hfair
   have hfin : (∫⁻ X, ENNReal.ofReal (∑ a ∈ G, (wagerAt s.scan s.wager a X) ^ 2) ∂μ) ≠ ⊤ :=
     ne_top_of_le_ne_top ENNReal.ofReal_ne_top h
   calc (∫⁻ X, ENNReal.ofReal (∑ a ∈ G, (wagerAt s.scan s.wager a X) ^ 2) ∂μ).toReal
@@ -472,7 +482,7 @@ theorem average_integral_supportWager_le (μ : Measure (ℕ → Fin 𝔯)) [IsPr
             nlinarith
         _ = M * (1 / 2) ^ 2 := by simp
   have hEY : ∫ X, Y X ∂μ ≤ 1 / 2 := by
-    simpa only [hYimage] using integral_sum_wagerAt_sq_le (𝔭 := 𝔭) μ s _ hfair
+    simpa only [hYimage] using integral_sum_wagerAt_sq_le μ s _ hfair
   rcases Nat.eq_zero_or_pos M with hM | hM
   · subst hM
     have hz : ∀ j : Fin L.length,
@@ -481,7 +491,13 @@ theorem average_integral_supportWager_le (μ : Measure (ℕ → Fin 𝔯)) [IsPr
       simp only [Finset.mem_image, Finset.notMem_empty, iff_false, not_exists, not_and]
       intro i
       exact i.elim0
-    simp [hz, supportWager]
+    have h0 : ∀ j : Fin L.length, ∫ X, supportWager s.scan s.wager
+        ((SparseListWeights.support 0 (L.get j)).image e) X ∂μ = 0 := by
+      intro j
+      rw [hz j]
+      simp [supportWager]
+    simp only [h0, Finset.sum_const_zero, zero_div]
+    positivity
   have hMpos : (0 : ℝ) < M := by exact_mod_cast hM
   set K : ℝ := Real.sqrt ((M : ℝ) / 2) with hKdef
   have hK : 0 < K := Real.sqrt_pos.mpr (by positivity)
@@ -529,7 +545,7 @@ theorem average_integral_family_supportWager_le {ι : Type*} [Fintype ι]
   calc
     _ ≤ ∑ _i : ι, (2 * ((m : ℝ) / M)) * Real.sqrt ((M : ℝ) / 2) :=
       Finset.sum_le_sum fun i _ =>
-        average_integral_supportWager_le (𝔭 := 𝔭) μ hL hJ (s i) e he hfair
+        average_integral_supportWager_le μ hL hJ (s i) e he hfair
     _ = _ := by simp
 
 /-- The paper's polynomial choices give the exact inverse-square bound. -/

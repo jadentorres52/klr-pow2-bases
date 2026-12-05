@@ -72,10 +72,10 @@ theorem GoodEntry.restricted_fullRank [Fact 𝔭.Prime] {M m r : ℕ} {a : Entry
       (fun j i => matrix 𝔭 a.2 i j) (selectedColumns a.2 a.1) (K := ZMod 𝔭)) :=
   (SparseSearch.maskedFullRank_eq_true a.2 a.1).mp h.maskedFullRank
 
+variable (𝔭) in
 /-- The finite sparse-list contract, using exact rational comparisons.
 `maskedFullRank_eq_true` identifies the final count with failures of the
 actual restricted linear map. -/
-variable (𝔭) in
 def Good (M m r J : ℕ) (τ θ : ℚ) (L : CodeList) : Prop :=
   L.length = J ∧ (∀ a ∈ L, GoodEntry 𝔭 M m r a) ∧
     (∀ i < M, M * L.countP (fun a => a.1.getD i false) ≤ 2 * m * J) ∧
