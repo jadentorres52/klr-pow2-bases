@@ -313,76 +313,74 @@ theorem advance_ready (hcq : QueryCode s cq) (r : SourceRun s Y) {st : State q}
       factor cq cr side st (Y (query cq cr side st)) =
         if (r.pos k).bodd = side then gain cr st.1 st.2.2 (Y (r.pos k)) else 1 := by
   have hst : st.1 = r.hist k := hk ▸ hg.stage
+  rw [advance_of_readyAt_some cq cr side hready]
   cases hl : lookup (r.pos k) st.2.1 with
   | none =>
-    have hq : query cq cr side st = r.pos k := by simp [query, hready, hl]
-    refine ⟨?_, ?_⟩
-    · simp [advance, hready, hl, hq, hst, r.hist_succ]
-    · simp [factor, hready, hl, hq]
+    rw [query_of_lookup_none cq cr side hready hl, factor_of_lookup_none cq cr side hready hl]
+    refine ⟨?_, rfl⟩
+    simp only [Option.getD_none]
+    rw [hst, r.hist_succ]
   | some d =>
     have hd : d = Y (r.pos k) := hg.cache_correct _ _ (mem_of_lookup_eq_some hl)
     have hinactive : (r.pos k).bodd ≠ side := by
       intro hside
       rw [lookup_pos_eq_none r hg hk hside] at hl
       simp at hl
-    refine ⟨?_, ?_⟩
-    · simp [advance, hready, hl, hst, r.hist_succ, hd]
-    · simp [factor, hready, hl, hinactive]
+    rw [factor_of_lookup_some cq cr side hready hl, if_neg hinactive]
+    refine ⟨?_, rfl⟩
+    simp only [Option.getD_some]
+    rw [hst, r.hist_succ, hd]
 
 theorem good_advance (hcq : QueryCode s cq) (r : SourceRun s Y) {st : State q}
     (hg : Good r side st) :
     Good r side (advance cq cr side st (Y (query cq cr side st))) := by
   have hcache := advance_cache cq cr side st (Y (query cq cr side st))
+  -- the new cache entry is a correct digit
+  have hcorrect : ∀ i d, (i, d) ∈ (advance cq cr side st (Y (query cq cr side st))).2.1 →
+      d = Y i := by
+    intro i d hid
+    rw [hcache] at hid
+    rcases List.mem_cons.mp hid with h | h
+    · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
+      rfl
+    · exact hg.cache_correct i d h
   cases hready : readyAt cq cr st.1 st.2.2 with
   | none =>
-    have hfill : query cq cr side st = filler side st.2.1 := by simp [query, hready]
     have hsim : (advance cq cr side st (Y (query cq cr side st))).1 = st.1 := by
-      simp [advance, hready]
-    refine ⟨?_, ?_, ?_⟩
-    · intro i d hid
-      rw [hcache] at hid
-      rcases List.mem_cons.mp hid with h | h
-      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-        rfl
-      · exact hg.cache_correct i d h
+      rw [advance_of_readyAt_none cq cr side hready]
+    refine ⟨hcorrect, ?_, ?_⟩
     · rw [hsim]
       exact hg.stage
     · intro i d hid
-      rw [hcache, hsim] at hid ⊢
+      rw [hcache] at hid
+      rw [hsim]
       rcases List.mem_cons.mp hid with h | h
       · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
         left
-        rw [hfill, bodd_filler]
+        rw [query_of_readyAt_none cq cr side hready, bodd_filler]
       · exact hg.cached_pos i d h
   | some p =>
-    have hstage := hg.stage
-    have hp : p = r.pos st.1.length := by
-      rw [hstage] at hready
-      exact pos_eq_of_readyAt hcq r (by rw [r.length_hist] at hready; exact hready)
+    have hready2 := hready
+    rw [hg.stage] at hready2
+    have hp : p = r.pos st.1.length := pos_eq_of_readyAt hcq r hready2
     subst hp
-    have hready' : readyAt cq cr st.1 st.2.2 = some (r.pos st.1.length) := hready
-    obtain ⟨hsim, -⟩ := advance_ready (cr := cr) hcq r hg rfl hready'
-    have hlen : (advance cq cr side st (Y (query cq cr side st))).1.length = st.1.length + 1 := by
+    obtain ⟨hsim, -⟩ := advance_ready (cr := cr) hcq r hg rfl hready
+    have hlen : (advance cq cr side st (Y (query cq cr side st))).1.length =
+        st.1.length + 1 := by
       rw [hsim, r.length_hist]
-    refine ⟨?_, ?_, ?_⟩
-    · intro i d hid
-      rw [hcache] at hid
-      rcases List.mem_cons.mp hid with h | h
-      · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-        rfl
-      · exact hg.cache_correct i d h
+    refine ⟨hcorrect, ?_, ?_⟩
     · rw [hlen, hsim]
     · intro i d hid
-      rw [hcache, hlen] at hid ⊢
+      rw [hcache] at hid
+      rw [hlen]
       rcases List.mem_cons.mp hid with h | h
       · obtain ⟨rfl, rfl⟩ := Prod.mk.inj h
-        unfold query
-        rw [hready']
-        cases hl : lookup (r.pos st.1.length) st.2.1 with
-        | none => exact Or.inr ⟨st.1.length, Nat.lt_succ_self _, rfl⟩
-        | some _ =>
-          left
-          simp
+        rcases query_cases cq cr side st with ⟨p', hp', -, hq⟩ | hq
+        · rw [hready] at hp'
+          cases hp'
+          exact Or.inr ⟨st.1.length, Nat.lt_succ_self _, hq.symm⟩
+        · left
+          rw [hq, bodd_filler]
       · rcases hg.cached_pos i d h with h' | ⟨j, hj, hji⟩
         · exact Or.inl h'
         · exact Or.inr ⟨j, by omega, hji⟩
@@ -443,11 +441,9 @@ theorem completes (hcq : QueryCode s cq) (r : SourceRun s Y) (k : ℕ) :
             (query cq cr side (run cq cr side Y m),
               Y (query cq cr side (run cq cr side Y m))) :: (run cq cr side Y m).2.1,
             (run cq cr side Y m).2.2 + 1) := by
-        rw [run_succ]
-        simp [advance, hp']
+        rw [run_succ, advance_of_readyAt_none cq cr side hp']
       have hcap : runCapital cq cr side Y (m + 1) = runCapital cq cr side Y m := by
-        rw [runCapital_succ]
-        simp [factor, hp']
+        rw [runCapital_succ, factor_of_readyAt_none cq cr side hp', mul_one]
       have hm' : (run cq cr side Y (m + 1)).1 = r.hist k := by rw [hw]; exact hm
       have hready' : readyAt cq cr (r.hist k) ((run cq cr side Y (m + 1)).2.2 + budget) =
           some (r.pos k) := by
@@ -458,8 +454,7 @@ theorem completes (hcq : QueryCode s cq) (r : SourceRun s Y) (k : ℕ) :
     | some p =>
       have hpk : p = r.pos k := pos_eq_of_readyAt hcq r hp
       subst hpk
-      have := ih
-      -- the step is ready now: apply the base case argument
+      -- the step is ready now: as in the base case
       have hg := good_run (cr := cr) (side := side) hcq r m
       have hk : (run cq cr side Y m).1.length = k := by rw [hm, r.length_hist]
       have hready' : readyAt cq cr (run cq cr side Y m).1 (run cq cr side Y m).2.2 =
@@ -494,7 +489,7 @@ theorem reaches (hcq : QueryCode s cq) (hcr : ApproxCode s cr) (hq : 0 < q)
       r.parityProd side k * (1 / 2 + (1 / 2 : ℝ) ^ (k + 1)) ≤
         (runCapital cq cr side Y m : ℝ) := by
   induction k with
-  | zero => exact ⟨0, by simp [r.hist_zero, initial], by simp [SourceRun.parityProd]; norm_num⟩
+  | zero => exact ⟨0, by simp [r.hist_zero, initial], by norm_num [SourceRun.parityProd]⟩
   | succ k ih =>
     obtain ⟨m, hm, hcap⟩ := ih
     obtain ⟨T, hT⟩ := exists_ready hcq hcr r k
@@ -535,7 +530,6 @@ theorem reaches (hcq : QueryCode s cq) (hcr : ApproxCode s cr) (hq : 0 < q)
           · exact mul_nonneg hratio (by linarith)
           · exact Rat.cast_nonneg.mpr (rationalCapital_nonneg _ _ _ _)
     · simp only [hside, ite_false, mul_one]
-      push_cast
       calc r.parityProd side k * (1 / 2 + x) ≤ r.parityProd side k * (1 / 2 + 2 * x) := by
             nlinarith
         _ ≤ _ := hcap

@@ -77,35 +77,41 @@ theorem mem_transcript_iff (π : PartialScanRule q) (Y : ℕ → Fin q) (v : Lis
   induction v using List.reverseRecOn with
   | nil => simp
   | append_singleton v e ih =>
-    rw [List.length_append, List.length_singleton, mem_transcript_succ]
+    have hlen : (v ++ [e]).length = v.length + 1 := by simp
+    have hL : v ++ [e] ∈ π.transcript Y (v ++ [e]).length ↔
+        ∃ u ∈ π.transcript Y v.length, ∃ i ∈ π.query u, u ++ [Y i] = v ++ [e] := by
+      rw [hlen]
+      exact mem_transcript_succ
+    rw [hL]
     constructor
     · rintro ⟨u, hu, p, hp, hpu⟩
-      have hlen := length_of_mem_transcript hu
-      obtain ⟨rfl, he⟩ := List.append_inj hpu hlen
+      obtain ⟨huv, he⟩ := List.append_inj hpu (length_of_mem_transcript hu)
+      rw [huv] at hu hp
       have he' : Y p = e := by simpa using he
       intro i hi
-      rcases Nat.lt_or_ge i u.length with hlt | hge
+      rcases Nat.lt_or_ge i v.length with hlt | hge
       · obtain ⟨p', hp', hY⟩ := (ih.mp hu) i hlt
         refine ⟨p', ?_, ?_⟩
         · rwa [List.take_append_of_le_length hlt.le]
         · rw [List.getElem_append_left hlt]
           exact hY
-      · have hiu : i = u.length := by
-          simp only [List.length_append, List.length_singleton] at hi
+      · obtain rfl : i = v.length := by
+          have : i < v.length + 1 := by simpa using hi
           omega
-        subst hiu
-        refine ⟨p, by simpa using hp, ?_⟩
-        simpa using he'
+        refine ⟨p, ?_, ?_⟩
+        · rwa [List.take_append_of_le_length (le_refl _), List.take_length]
+        · simpa using he'
     · intro h
-      refine ⟨v, ih.mpr fun i hi => ?_, ?_⟩
-      · obtain ⟨p, hp, hY⟩ := h i (by simp only [List.length_append, List.length_singleton]; omega)
+      have h1 : ∀ i (hi : i < v.length), ∃ p ∈ π.query (v.take i), Y p = v[i] := by
+        intro i hi
+        obtain ⟨p, hp, hY⟩ := h i (by simp only [List.length_append, List.length_singleton]; omega)
         refine ⟨p, by rwa [List.take_append_of_le_length hi.le] at hp, ?_⟩
         rw [List.getElem_append_left hi] at hY
         exact hY
-      · obtain ⟨p, hp, hY⟩ := h v.length (by simp)
-        refine ⟨p, by simpa using hp, ?_⟩
-        simp only [List.getElem_append_right (Nat.le_refl _), Nat.sub_self,
-          List.getElem_singleton] at hY
+      obtain ⟨p, hp, hY⟩ := h v.length (by simp)
+      refine ⟨v, ih.mpr h1, p, ?_, ?_⟩
+      · rwa [List.take_append_of_le_length (le_refl _), List.take_length] at hp
+      · simp at hY
         rw [hY]
 
 /-- A partial scan reaches a fixed history with probability at most `q^-|v|`. -/
@@ -116,7 +122,8 @@ theorem uniformMeasure_reach_le [NeZero q] (π : PartialScanRule q) (v : List (F
   · let p : Fin v.length → ℕ := fun i => (π.query (v.take i.val)).get (hdom i)
     have hne : ∀ i j : Fin v.length, i.val < j.val → p i ≠ p j := by
       intro i j hij
-      have hf := π.fresh (v.take j.val) i.val (by simp [List.length_take, j.isLt.le, hij])
+      have hf := π.fresh (v.take j.val) i.val
+        (by rw [List.length_take, Nat.min_eq_left j.isLt.le]; exact hij)
       rw [List.take_take, Nat.min_eq_left hij.le] at hf
       exact hf _ (Part.get_mem _) _ (Part.get_mem _)
     have hinj : Function.Injective p := by
@@ -242,11 +249,11 @@ theorem mem_finiteHit_of_prefix (d : CapitalProcess q) (π : PartialScanRule q) 
       have hb := take_mem_transcript hw (j := v.length + 1) (by omega)
       obtain ⟨u, hu, i, -, hub⟩ := mem_transcript_succ.mp hb
       have huv : u = v := Part.mem_unique hu hv
-      subst huv
-      have hb' : u ++ [Y i] ∈ π.transcript Y (u ++ [Y i]).length := by
-        rw [hub]
-        simpa using hb
-      have hmem := ih (u ++ [Y i]) hb'
+      rw [huv] at hub
+      have hb' : v ++ [Y i] ∈ π.transcript Y (v ++ [Y i]).length := by
+        rw [hub, length_of_mem_transcript hb]
+        exact hb
+      have hmem := ih (v ++ [Y i]) hb'
         ⟨j, by omega, w, by simpa [Nat.add_assoc, Nat.add_comm 1 j] using hw, h⟩
       rw [finiteHit, if_neg ha]
       exact Set.mem_iUnion.mpr ⟨Y i, hmem⟩
@@ -431,19 +438,19 @@ theorem MLRandom.partialKLRandom [NeZero q] {Y : ℕ → Fin q} (hY : MLRandom q
   -- the capital at `v = u ++ [Y i]` has a halting approximation, since `s` is defined at `u`
   obtain ⟨u', hu', hdef⟩ := hs.1 k
   have huu : u' = u := Part.mem_unique hu' hu
-  subst huu
+  rw [huu] at hdef
   obtain ⟨x, hx⟩ := Part.dom_iff_mem.mp (hdef.2 (Y i) 0)
   obtain ⟨t₀, ht₀⟩ := approxRun_complete hcr hx
-  have hlen : (u' ++ [Y i]).length = k + 1 := by
-    rw [List.length_append, List.length_singleton, PartialScanRule.length_of_mem_transcript hu']
-  have hvlen : u' ++ [Y i] ∈ s.scan.transcript Y (u' ++ [Y i]).length := by
+  have hlen : (u ++ [Y i]).length = k + 1 := by
+    rw [List.length_append, List.length_singleton, PartialScanRule.length_of_mem_transcript hu]
+  have hvlen : u ++ [Y i] ∈ s.scan.transcript Y (u ++ [Y i]).length := by
     rw [hlen]
     exact hv
   have hreach := (PartialScanRule.mem_transcript_iff _ Y _).mp hvlen
   -- halting times and positions of the queries along `v`
-  have hq : ∀ j : Fin (u' ++ [Y i]).length, ∃ tp : ℕ × ℕ,
-      queryAt cq ((u' ++ [Y i]).take j.val) tp.1 = some tp.2 ∧
-        Y tp.2 = (u' ++ [Y i])[j.val] := by
+  have hq : ∀ j : Fin (u ++ [Y i]).length, ∃ tp : ℕ × ℕ,
+      queryAt cq ((u ++ [Y i]).take j.val) tp.1 = some tp.2 ∧
+        Y tp.2 = (u ++ [Y i])[j.val] := by
     intro j
     obtain ⟨p, hp, hYp⟩ := hreach j.val j.isLt
     obtain ⟨t, ht⟩ := queryAt_complete hcq hp
@@ -453,7 +460,7 @@ theorem MLRandom.partialKLRandom [NeZero q] {Y : ℕ → Fin q} (hY : MLRandom q
   let T := max t₀ (Finset.univ.sup fun j => (tp j).1)
   let N := Finset.univ.sup (fun j => (tp j).2) + 1
   let w := (List.range N).map Y
-  refine ⟨w, ⟨⟨u' ++ [Y i], T⟩, ?_⟩, fun j hj => by simp [w]⟩
+  refine ⟨w, ⟨⟨u ++ [Y i], T⟩, ?_⟩, fun j hj => by simp [w]⟩
   simp only [accepts, Bool.and_eq_true]
   refine ⟨(reachesWithin_eq_true cq T _ w).mpr fun j hj => ?_, ?_⟩
   · refine ⟨(tp ⟨j, hj⟩).2, queryAt_mono
@@ -464,7 +471,8 @@ theorem MLRandom.partialKLRandom [NeZero q] {Y : ℕ → Fin q} (hY : MLRandom q
     rw [List.getElem?_eq_getElem (by simpa [w] using hpN), List.getElem?_eq_getElem hj]
     simp only [w, List.getElem_map, List.getElem_range]
     exact congrArg some (htp ⟨j, hj⟩).2
-  · rw [approxRun_mono (le_max_left _ _) ht₀]
+  · have hT : approxRun cr (u ++ [Y i]) 0 T = some x := approxRun_mono (le_max_left _ _) ht₀
+    rw [hT]
     simp only [Option.map_some, Option.getD_some, Bool.not_eq_true', decide_eq_false_iff_not,
       not_le]
     have herr := s.approx_le _ 0 x hx

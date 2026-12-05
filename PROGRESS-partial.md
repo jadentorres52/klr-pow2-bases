@@ -59,6 +59,14 @@ KLBase.MainStatementPartial : ∀ a c, 1 ≤ a → 1 ≤ c →
   makes the relative error of the bet at stage `k` at most `2^-(k+2)`, so the scheduler keeps
   at least half of the parity product.
 
+## Current state
+
+2026-12-05 06:15 UTC: all seven files drafted (no `sorry`), not yet compiled: Mathlib is being
+built from source (`lake exe cache get` refused by the proxy, HTTP 403 on the cache host).
+Next: compile `StatementPartial`, `Totalize`, `PartialCodes`, `TotalizeSimulation`,
+`PartialVille`, `PartialAudit`, `PartialMain` in this order and fix elaboration errors;
+then `scripts/check-partial.sh`. Paper section draft: `paper/partial-strategies.tex`.
+
 ## Status log
 
 See `STATUS-partial.md`.

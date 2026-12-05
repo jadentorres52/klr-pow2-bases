@@ -213,6 +213,72 @@ def advance (cq cr : Code) (side : Bool) (s : State q) (e : Fin q) : State q :=
   | none => (s.1, (query cq cr side s, e) :: s.2.1, s.2.2 + 1)
   | some p => (s.1 ++ [(lookup p s.2.1).getD e], (query cq cr side s, e) :: s.2.1, 0)
 
+section Cases
+
+variable (cq cr : Code) (side : Bool) {s : State q} {p : ℕ}
+
+theorem query_of_readyAt_none (h : readyAt cq cr s.1 s.2.2 = none) :
+    query cq cr side s = filler side s.2.1 := by
+  unfold query
+  rw [h]
+
+theorem query_of_lookup_none (h : readyAt cq cr s.1 s.2.2 = some p)
+    (hl : lookup p s.2.1 = none) : query cq cr side s = p := by
+  unfold query
+  rw [h]
+  dsimp only
+  rw [hl]
+
+theorem query_of_lookup_some (h : readyAt cq cr s.1 s.2.2 = some p) {d : Fin q}
+    (hl : lookup p s.2.1 = some d) : query cq cr side s = filler side s.2.1 := by
+  unfold query
+  rw [h]
+  dsimp only
+  rw [hl]
+
+theorem factor_of_readyAt_none (h : readyAt cq cr s.1 s.2.2 = none) (e : Fin q) :
+    factor cq cr side s e = 1 := by
+  unfold factor
+  rw [h]
+
+theorem factor_of_lookup_none (h : readyAt cq cr s.1 s.2.2 = some p)
+    (hl : lookup p s.2.1 = none) (e : Fin q) :
+    factor cq cr side s e = if p.bodd = side then gain cr s.1 s.2.2 e else 1 := by
+  unfold factor
+  rw [h]
+  dsimp only
+  rw [hl]
+
+theorem factor_of_lookup_some (h : readyAt cq cr s.1 s.2.2 = some p) {d : Fin q}
+    (hl : lookup p s.2.1 = some d) (e : Fin q) : factor cq cr side s e = 1 := by
+  unfold factor
+  rw [h]
+  dsimp only
+  rw [hl]
+
+theorem advance_of_readyAt_none (h : readyAt cq cr s.1 s.2.2 = none) (e : Fin q) :
+    advance cq cr side s e = (s.1, (query cq cr side s, e) :: s.2.1, s.2.2 + 1) := by
+  unfold advance
+  rw [h]
+
+theorem advance_of_readyAt_some (h : readyAt cq cr s.1 s.2.2 = some p) (e : Fin q) :
+    advance cq cr side s e =
+      (s.1 ++ [(lookup p s.2.1).getD e], (query cq cr side s, e) :: s.2.1, 0) := by
+  unfold advance
+  rw [h]
+
+/-- The position read is either the simulated position, fresh, or a filler. -/
+theorem query_cases (s : State q) :
+    (∃ p, readyAt cq cr s.1 s.2.2 = some p ∧ lookup p s.2.1 = none ∧ query cq cr side s = p) ∨
+      query cq cr side s = filler side s.2.1 := by
+  rcases h : readyAt cq cr s.1 s.2.2 with _ | p
+  · exact Or.inr (query_of_readyAt_none cq cr side h)
+  · rcases hl : lookup p s.2.1 with _ | d
+    · exact Or.inl ⟨p, rfl, hl, query_of_lookup_none cq cr side h hl⟩
+    · exact Or.inr (query_of_lookup_some cq cr side h hl)
+
+end Cases
+
 theorem factor_nonneg (cq cr : Code) (side : Bool) (s : State q) (e : Fin q) :
     0 ≤ factor cq cr side s e := by
   unfold factor
