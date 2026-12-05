@@ -85,7 +85,7 @@ def distance (rules : List (ScanRule 𝔯)) (A : Advice) (G : List ℕ) (V i : �
 
 /-- The paper numbers scans from one; our zero-based scan i has weight
 `(1/2)^(i+1)`. -/
-def weight (i : ℕ) : ℚ := Klr.PoolAdvice.weight i
+def weight (i : ℕ) : ℚ := (1 / 2 : ℚ) ^ (i + 1)
 
 /-- Weighted finite-time read mass of all D fixed scans. -/
 def weightedMass (rules : List (ScanRule 𝔯)) (A : Advice) (G : List ℕ) (V : ℕ) : ℚ :=
