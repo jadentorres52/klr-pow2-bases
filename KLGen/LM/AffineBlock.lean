@@ -38,7 +38,7 @@ namespace KLGen
 open MeasureTheory ProbabilityTheory KLBase AffineObservation FiniteStage
 open scoped ENNReal
 
-variable {𝔯 𝔭 : ℕ}
+variable {𝔯 𝔭 : ℕ} [NeZero 𝔯]
 
 
 
@@ -46,7 +46,7 @@ theorem inv_prime_pow_ne_zero (k : ℕ) : ((𝔭 : ℝ≥0∞)⁻¹) ^ k ≠ 0 :
   pow_ne_zero _ (ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top 𝔭))
 
 theorem inv_prime_pow_ne_top [Fact 𝔭.Prime] (k : ℕ) : ((𝔭 : ℝ≥0∞)⁻¹) ^ k ≠ ⊤ :=
-  pow_ne_top (ENNReal.inv_ne_top.mpr (by exact_mod_cast (Fact.out : 𝔭.Prime).ne_zero))
+  ENNReal.pow_ne_top (ENNReal.inv_ne_top.mpr (by exact_mod_cast (Fact.out : 𝔭.Prime).ne_zero))
 
 /-- A finite full-row-rank system of residue equations and its chosen syndrome. The
 alphabet size `𝔯` is a parameter so that the event has a determined type. -/
@@ -166,7 +166,6 @@ theorem finiteStage_identity_of_dependsOn (B : AffineBlock 𝔯 𝔭) (A : Set (
         change (if h : (⟨i.val.val, hs⟩ : B.support) ∈ B.observed π v then 0
           else u ⟨⟨i.val.val, hs⟩, h⟩) = 0
         rw [dif_pos (show (⟨i.val.val, hs⟩ : B.support) ∈ B.observed π v from hi)]
-        rfl
       · simp [observedPart, L, extendCoordinates, hs]
   have hsurj : Function.Surjective (fun u => D (L u)) := by
     intro y
@@ -356,7 +355,7 @@ theorem nextStageLaw_transcript {κ : Type*} [Finite κ] (old : κ → AffineBlo
     finiteStage_identity old B hnew π v hfull,
     finiteStageLaw_event_of_disjoint old B hold hnew, ← mul_assoc,
     ENNReal.inv_mul_cancel (pow_ne_zero _ (ENNReal.inv_ne_zero.mpr hp))
-      (pow_ne_top (ENNReal.inv_ne_top.mpr hp0)), one_mul]
+      (ENNReal.pow_ne_top (ENNReal.inv_ne_top.mpr hp0)), one_mul]
 
 end AffineBlock
 

@@ -18,6 +18,8 @@ namespace KLGen.SparseCandidateList
 
 open Klr.FiniteProbability Klr.SampleConcentration SparseCandidate KLBase
 
+variable {𝔭 : ℕ} [Fact 𝔭.Prime]
+
 variable {M m r J : ℕ}
 
 /-- The two simultaneous requirements on a candidate list. Repetitions are

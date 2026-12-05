@@ -3,6 +3,7 @@ module
 public import KLGen.LM.BlockRandomness
 public import KLGen.LM.HorizonLaw
 public import Klr.StageErrorBudget
+public import KLGen.LM.LateDropBound
 
 /-!
 # The stage-construction contract and the separation reduction
@@ -39,16 +40,16 @@ structure StageEstimates (B : ℕ → (AffineBlock 𝔯 𝔭)) (π : (ScanRule �
     (∫⁻ X, ENNReal.ofReal (EarlyLateWagers.earlyWager B π w V j X)
       ∂PrefixStage.law B (j + 1)) +
       PrefixStage.law B (j + 1) (LateDropBound.partialEvent (B j) π (V j)) ≤
-        4 * StageErrorBudget.error j
+        4 * Klr.StageErrorBudget.error j
   first_drop_tail : ∀ j, J ≤ j →
     PrefixStage.law B (j + 1) (StoppingTranscript.rankDropTailEvent (B j) π (V j)) ≤
-      2 * StageErrorBudget.error j
+      2 * Klr.StageErrorBudget.error j
   high_no_drop : ∀ j, J ≤ j →
     PrefixStage.law B j (π.observationMap ⁻¹' H ∩ NoDrop.noDropEvent (B j) π) ≤
-      StageErrorBudget.error j
+      Klr.StageErrorBudget.error j
   later_low_drop : ∀ j, J ≤ j → ∀ k, j < k →
     PrefixStage.law B (j + 1)
-      (π.observationMap ⁻¹' Hᶜ ∩ LateDropBound.hasDrop (B k) π) ≤ StageErrorBudget.error k
+      (π.observationMap ⁻¹' Hᶜ ∩ LateDropBound.hasDrop (B k) π) ≤ Klr.StageErrorBudget.error k
 
 namespace StageEstimates
 
@@ -59,27 +60,27 @@ variable {B : ℕ → (AffineBlock 𝔯 𝔭)} {π : (ScanRule 𝔯)} {w : List 
 theorem late_bound (h : StageEstimates B π w V H J)
     (hdis : Pairwise (fun i j => Disjoint (B i).support (B j).support))
     (j : ℕ) (hj : J ≤ j) :
-    BlockProduct.law B hdis (DropEvents.lateEvent B π V j) ≤ 8 * StageErrorBudget.error j := by
+    BlockProduct.law B hdis (DropEvents.lateEvent B π V j) ≤ 8 * Klr.StageErrorBudget.error j := by
   have hp : PrefixStage.law B (j + 1) (LateDropBound.partialEvent (B j) π (V j)) ≤
-      4 * StageErrorBudget.error j :=
+      4 * Klr.StageErrorBudget.error j :=
     (le_add_of_nonneg_left bot_le).trans (h.early_and_partial j hj)
   calc
-    _ ≤ 4 * StageErrorBudget.error j + 2 * StageErrorBudget.error j +
-        StageErrorBudget.error j +
-        ∑' k : {k : ℕ // j < k}, StageErrorBudget.error k.val :=
+    _ ≤ 4 * Klr.StageErrorBudget.error j + 2 * Klr.StageErrorBudget.error j +
+        Klr.StageErrorBudget.error j +
+        ∑' k : {k : ℕ // j < k}, Klr.StageErrorBudget.error k.val :=
       LateDropBound.law_lateEvent_le B hdis π V j H h.measurableH
-        (4 * StageErrorBudget.error j) (2 * StageErrorBudget.error j)
-        (StageErrorBudget.error j) StageErrorBudget.error
+        (4 * Klr.StageErrorBudget.error j) (2 * Klr.StageErrorBudget.error j)
+        (Klr.StageErrorBudget.error j) Klr.StageErrorBudget.error
         (h.horizon_avoidance j hj) hp (h.first_drop_tail j hj)
         (h.high_no_drop j hj) (h.later_low_drop j hj)
-    _ = _ := by rw [StageErrorBudget.tail_error]; ring
+    _ = _ := by rw [Klr.StageErrorBudget.tail_error]; ring
 
 /-- Horizon avoidance transfers the early-wager expectation to the actual infinite law. -/
 theorem early_bound (h : StageEstimates B π w V H J)
     (hdis : Pairwise (fun i j => Disjoint (B i).support (B j).support))
     (j : ℕ) (hj : J ≤ j) :
     (∫⁻ X, ENNReal.ofReal (EarlyLateWagers.earlyWager B π w V j X)
-      ∂BlockProduct.law B hdis) ≤ 4 * StageErrorBudget.error j := by
+      ∂BlockProduct.law B hdis) ≤ 4 * Klr.StageErrorBudget.error j := by
   rw [HorizonLaw.lintegral_earlyWager_eq_stage B hdis π w V j (h.horizon_avoidance j hj)]
   exact (le_add_of_nonneg_right bot_le).trans (h.early_and_partial j hj)
 
@@ -88,9 +89,9 @@ theorem ae_summable_forcedWager (h : StageEstimates B π w V H J)
     (hdis : Pairwise (fun i j => Disjoint (B i).support (B j).support)) :
     ∀ᵐ X ∂BlockProduct.law B hdis, Summable (EarlyLateWagers.forcedWager B π w X) := by
   exact EarlyLateWagers.ae_summable_forcedWager_of_bounds (BlockProduct.law B hdis) B π w V J
-    (fun j => 8 * StageErrorBudget.error j) (fun j => 4 * StageErrorBudget.error j)
-    (StageErrorBudget.tsum_mul_error_lt_top 8 (by norm_num))
-    (StageErrorBudget.tsum_mul_error_lt_top 4 (by norm_num))
+    (fun j => 8 * Klr.StageErrorBudget.error j) (fun j => 4 * Klr.StageErrorBudget.error j)
+    (Klr.StageErrorBudget.tsum_mul_error_lt_top 8 (by norm_num))
+    (Klr.StageErrorBudget.tsum_mul_error_lt_top 4 (by norm_num))
     (h.late_bound hdis) (h.early_bound hdis)
 
 end StageEstimates
@@ -105,7 +106,7 @@ theorem ae_klRandom_of_stage_estimates [Fact (1 < 𝔯)] (B : ℕ → (AffineBlo
   apply BlockRandomness.ae_klRandom_of_forced_summable B hdis
   intro s
   obtain ⟨H, J, h⟩ := hstage s
-  rw [BlockRandomness.forcedWagers_eq]
+  simp_rw [BlockRandomness.forcedWagers_eq]
   exact h.ae_summable_forcedWager hdis
 
 end KLGen

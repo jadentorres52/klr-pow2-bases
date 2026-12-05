@@ -23,6 +23,8 @@ namespace KLGen.HorizonAvoidance
 
 open AffineObservation KLBase
 
+variable {𝔯 𝔭 : ℕ} [NeZero 𝔯] [Fact 𝔭.Prime] [Fact (𝔭 ∣ 𝔯)]
+
 /-- All positions a scan can query among its first `N` queries, over every branch. -/
 def queryPositions (π : (ScanRule 𝔯)) (N : ℕ) : Finset ℕ :=
   Finset.univ.image (fun p : Σ t : Fin N, (Fin t.val → (Fin 𝔯)) => π.query (List.ofFn p.2))

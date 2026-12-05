@@ -35,7 +35,7 @@ def noDropEvent (B : ℕ → (AffineBlock 𝔯 𝔭)) (j : ℕ) (π : (ScanRule 
 
 /-- No future block ever loses full unread rank, as an event of infinite transcripts. -/
 def noDropTranscripts (B : ℕ → (AffineBlock 𝔯 𝔭)) (j : ℕ) (π : (ScanRule 𝔯)) : Set (ℕ → Fin 𝔯) :=
-  {Y | ∀ n, Safe B j π (ScanRule.inputPrefix Y n)}
+  {Y | ∀ n, Safe B j π (inputPrefix Y n)}
 
 theorem survivalEvent_antitone (B : ℕ → (AffineBlock 𝔯 𝔭)) (j : ℕ) (π : (ScanRule 𝔯)) :
     Antitone (survivalEvent B j π) := by
@@ -60,7 +60,7 @@ theorem measurableSet_noDropEvent (B : ℕ → (AffineBlock 𝔯 𝔭)) (j : ℕ
 
 theorem measurableSet_noDropTranscripts (B : ℕ → (AffineBlock 𝔯 𝔭)) (j : ℕ) (π : (ScanRule 𝔯)) :
     MeasurableSet (noDropTranscripts B j π) := by
-  change MeasurableSet {Y | ∀ n, Safe B j π (ScanRule.inputPrefix Y n)}
+  change MeasurableSet {Y | ∀ n, Safe B j π (inputPrefix Y n)}
   simp only [Set.ofPred_forall]
   exact MeasurableSet.iInter (fun n => measurableSet_prefix_event (Safe B j π) n)
 

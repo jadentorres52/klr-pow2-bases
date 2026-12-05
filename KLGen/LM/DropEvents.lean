@@ -18,6 +18,8 @@ namespace KLGen.DropEvents
 
 open MeasureTheory AffineObservation KLBase
 
+variable {𝔯 𝔭 : ℕ} [NeZero 𝔯] [Fact 𝔭.Prime] [Fact (𝔭 ∣ 𝔯)]
+
 /-- A rank-losing next query belonging to the specified block. -/
 def atBlock (B : ℕ → (AffineBlock 𝔯 𝔭)) (π : (ScanRule 𝔯)) (j : ℕ) (v : List (Fin 𝔯)) : Prop :=
   π.query v ∈ (B j).support ∧

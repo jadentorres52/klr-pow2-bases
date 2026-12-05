@@ -4,7 +4,7 @@ public import KLGen.Prefix
 public import Klr.NormalizationSuccess
 public import Klr.EffectiveNormalization
 public import Klr.ComputableRational
-public import Mathlib.Analysis.SpecialFunctions.Pow.NNRpow
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.MeanInequalities
 
 /-!
@@ -164,7 +164,8 @@ theorem reserve_lower (v : List (Fin 𝔯)) : (1 / 4 : ℚ) ≤ q.reserveValue v
   have hr : (1 / 4 : ℝ) ≤ (q.reserveValue v : ℝ) := by
     unfold target at h
     linarith
-  exact_mod_cast hr
+  apply (Rat.cast_le (K := ℝ)).mp
+  simpa only [Rat.cast_div, Rat.cast_one, Rat.cast_ofNat] using hr
 
 theorem reserve_fair (v : List (Fin 𝔯)) :
     ∑ e : Fin 𝔯, q.reserveValue (v ++ [e]) = 𝔯 * q.reserveValue v := by
@@ -244,7 +245,7 @@ theorem one_lt_r : (1 : ℚ) < 𝔯 := by exact_mod_cast (Fact.out : 1 < 𝔯)
 
 theorem ret_sum (v : List (Fin 𝔯)) : ∑ e : Fin 𝔯, R.ret v e = 0 := by
   have hv := ne_of_gt (R.positive v)
-  have hr1 : (𝔯 : ℚ) - 1 ≠ 0 := by linarith [R.one_lt_r]
+  have hr1 : (𝔯 : ℚ) - 1 ≠ 0 := by linarith [(one_lt_r (𝔯 := 𝔯))]
   simp only [ret, ← Finset.sum_div, Finset.sum_sub_distrib, ← Finset.sum_div, R.fair v,
     Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
   rw [mul_div_assoc, div_self hv, mul_one, sub_self, zero_div]
@@ -252,17 +253,18 @@ theorem ret_sum (v : List (Fin 𝔯)) : ∑ e : Fin 𝔯, R.ret v e = 0 := by
 theorem ret_gt (v : List (Fin 𝔯)) (e : Fin 𝔯) : -1 < R.ret v e := by
   have hv := R.positive v
   have he := R.positive (v ++ [e])
-  have hr1 : (0 : ℚ) < 𝔯 - 1 := by linarith [R.one_lt_r]
+  have hr1 : (0 : ℚ) < 𝔯 - 1 := by linarith [(one_lt_r (𝔯 := 𝔯))]
   have h1 : -1 < R.value (v ++ [e]) / R.value v - 1 := by
     have : 0 < R.value (v ++ [e]) / R.value v := div_pos he hv
     linarith
   rw [ret, lt_div_iff₀ hr1]
-  have : -1 * (𝔯 - 1 : ℚ) ≤ -1 := by nlinarith
+  have h2 : (2 : ℚ) ≤ 𝔯 := by exact_mod_cast (Fact.out : 1 < 𝔯)
+  have : -1 * (𝔯 - 1 : ℚ) ≤ -1 := by linarith
   linarith
 
 theorem ret_lt (v : List (Fin 𝔯)) (e : Fin 𝔯) : R.ret v e < 1 := by
   have hv := R.positive v
-  have hr1 : (0 : ℚ) < 𝔯 - 1 := by linarith [R.one_lt_r]
+  have hr1 : (0 : ℚ) < 𝔯 - 1 := by linarith [(one_lt_r (𝔯 := 𝔯))]
   -- the other children have positive value
   have hother : R.value (v ++ [e]) < 𝔯 * R.value v := by
     rw [← R.fair v]
@@ -357,7 +359,6 @@ theorem normalizedValue_fair (v : List (Fin 𝔯)) :
   simp only [normalizedValue_snoc, mul_add, mul_one, Finset.sum_add_distrib, ← Finset.mul_sum,
     R.normalizedFraction_sum, mul_zero, add_zero, Finset.sum_const, Finset.card_univ,
     Fintype.card_fin, nsmul_eq_mul]
-  ring
 
 theorem computable_ret : Computable (fun p : List (Fin 𝔯) × Fin 𝔯 => R.ret p.1 p.2) := by
   have hv : Computable (fun p : List (Fin 𝔯) × Fin 𝔯 => R.value (p.1 ++ [p.2])) :=
@@ -370,12 +371,17 @@ theorem computable_ret : Computable (fun p : List (Fin 𝔯) × Fin 𝔯 => R.re
 
 theorem computable_normalizationStep : Computable₂ R.normalizationStep := by
   have hret : Computable (fun p : NormalizationState 𝔯 × Fin 𝔯 => R.ret p.1.1 p.2) :=
-    R.computable_ret.comp ((Computable.fst.comp Computable.fst).pair Computable.snd)
+    by
+      have h1 : Computable (fun p : NormalizationState 𝔯 × Fin 𝔯 => (p.1.1, p.2)) :=
+        (Computable.fst.comp Computable.fst).pair Computable.snd
+      have h := R.computable_ret.comp h1
+      exact h
   have hq : Computable (fun p : NormalizationState 𝔯 × Fin 𝔯 => p.1.2.1) :=
     Computable.fst.comp (Computable.snd.comp Computable.fst)
   have hc : Computable (fun p : NormalizationState 𝔯 × Fin 𝔯 => p.1.2.2) :=
     Computable.snd.comp (Computable.snd.comp Computable.fst)
-  have h1 := Computable.list_concat.comp (Computable.fst.comp Computable.fst) Computable.snd
+  have h1 : Computable (fun p : NormalizationState 𝔯 × Fin 𝔯 => p.1.1 ++ [p.2]) :=
+    Computable.list_concat.comp (Computable.fst.comp Computable.fst) Computable.snd
   have h2 := primrec_rat_add.to_comp.comp hq (primrec_rat_mul.to_comp.comp hret hret)
   have h3 := primrec_rat_mul.to_comp.comp hc (primrec_rat_add.to_comp.comp (Computable.const 1)
     (primrec_rat_div.to_comp.comp hret (primrec_rat_mul.to_comp.comp (Computable.const 2)
@@ -451,6 +457,7 @@ theorem reserve_pow_le_scaled (π : ScanRule 𝔯) (X : ℕ → Fin 𝔯) (n : �
       have hw : (1 : ℝ) / (𝔯 - 1) + (1 - 1 / (𝔯 - 1)) = 1 := by ring
       have hw1 : 0 ≤ (1 : ℝ) / (𝔯 - 1) := by positivity
       have hw2 : 0 ≤ 1 - (1 : ℝ) / (𝔯 - 1) := by
+        have hr2 : (2 : ℝ) ≤ 𝔯 := by exact_mod_cast (Fact.out : 1 < 𝔯)
         rw [sub_nonneg, div_le_one hk]; linarith
       have hamgm := Real.geom_mean_le_arith_mean2_weighted hw1 hw2 hρ zero_le_one hw
       rw [Real.one_rpow, mul_one] at hamgm
@@ -481,15 +488,18 @@ theorem normalization_preserves_success (π : ScanRule 𝔯) {X : ℕ → Fin �
   have hk : (0 : ℝ) < 𝔯 - 1 := by linarith
   set x := R.pathReturn π X
   have hx : ∀ t, |x t| < 1 := fun t => by
-    have := R.abs_ret_lt (π.transcript X t) (X (π.query (π.transcript X t)))
-    exact_mod_cast this
+    have h1 := (Rat.cast_lt (K := ℝ)).mpr (R.abs_ret_lt (π.transcript X t)
+      (X (π.query (π.transcript X t))))
+    rw [Rat.cast_abs, Rat.cast_one] at h1
+    exact h1
   set δ : ℝ := (1 / 4 : ℝ) ^ ((1 : ℝ) / (𝔯 - 1))
   have hδ : 0 < δ := by positivity
   have hreserve : ∀ n, δ ≤ Klr.multiplicativeCapital x n := by
     intro n
     refine le_trans ?_ (R.reserve_pow_le_scaled π X n)
     apply Real.rpow_le_rpow (by norm_num) _ (by positivity)
-    exact_mod_cast R.lower (π.transcript X n)
+    have h1 := (Rat.cast_le (K := ℝ)).mpr (R.lower (π.transcript X n))
+    simpa only [Rat.cast_div, Rat.cast_one, Rat.cast_ofNat] using h1
   have hunb : ¬ BddAbove (Set.range (Klr.multiplicativeCapital x)) := by
     rintro ⟨M, hM⟩
     obtain ⟨n, hn⟩ := hs ((max M 1) ^ (𝔯 - 1 : ℝ))
@@ -497,7 +507,7 @@ theorem normalization_preserves_success (π : ScanRule 𝔯) {X : ℕ → Fin �
     have hle' : (R.value (π.transcript X n) : ℝ) ^ ((1 : ℝ) / (𝔯 - 1)) ≤ max M 1 :=
       hle.trans (le_max_left _ _)
     have hpos : (0 : ℝ) ≤ R.value (π.transcript X n) := by
-      exact_mod_cast (R.positive _).le
+      exact Rat.cast_nonneg.mpr (R.positive _).le
     have := Real.rpow_le_rpow (by positivity) hle' (by linarith : (0 : ℝ) ≤ 𝔯 - 1)
     rw [← Real.rpow_mul hpos, one_div, inv_mul_cancel₀ (ne_of_gt hk), Real.rpow_one] at this
     linarith
@@ -529,8 +539,10 @@ theorem pathFraction_sq_sum_le (π : ScanRule 𝔯) (X : ℕ → Fin 𝔯) (n : 
   simp only [pathFraction_eq]
   apply Klr.sum_normalizedWager_sq_le_half
   intro t
-  have := R.abs_ret_lt (π.transcript X t) (X (π.query (π.transcript X t)))
-  have h : |(R.pathReturn π X t)| ≤ 1 := by exact_mod_cast this.le
+  have h1 := (Rat.cast_le (K := ℝ)).mpr (R.abs_ret_lt (π.transcript X t)
+    (X (π.query (π.transcript X t)))).le
+  rw [Rat.cast_abs, Rat.cast_one] at h1
+  have h : |(R.pathReturn π X t)| ≤ 1 := h1
   exact (sq_le_one_iff_abs_le_one _).mpr h
 
 /-- The absolute wager: the sum of the absolute normalized fractions. -/
@@ -572,7 +584,8 @@ theorem computable_normalizedFraction :
 
 theorem computable_absWager : Computable R.absWager := by
   have habs : Computable (fun p : List (Fin 𝔯) × Fin 𝔯 => |R.normalizedFraction p.1 p.2|) :=
-    primrec_rat_abs.to_comp.comp R.computable_normalizedFraction
+    ((primrec_rat_max.to_comp.comp Computable.id primrec_rat_neg.to_comp).comp
+      R.computable_normalizedFraction).of_eq fun p => (abs_eq_max_neg).symm
   exact (Klr.PoolAdvice.computable_list_sum (Computable.const (List.finRange 𝔯))
     habs.to₂).of_eq fun _ => rfl
 
@@ -641,13 +654,14 @@ theorem wagerQ_le_half (s : Strategy 𝔯) (v : List (Fin 𝔯)) : s.wagerQ v �
 theorem abs_wager_le_half (s : Strategy 𝔯) (v : List (Fin 𝔯)) : |s.wager v| ≤ 1 / 2 := by
   rw [abs_of_nonneg (s.wager_nonneg v)]
   unfold wager
-  exact_mod_cast s.wagerQ_le_half v
+  have h1 := (Rat.cast_le (K := ℝ)).mpr (s.wagerQ_le_half v)
+  simpa only [Rat.cast_div, Rat.cast_one, Rat.cast_ofNat] using h1
 
 theorem abs_wagerQ_le_half (s : Strategy 𝔯) (v : List (Fin 𝔯)) :
     |(s.wagerQ v : ℝ)| ≤ 1 / 2 := s.abs_wager_le_half v
 
 theorem computable_wagerQ (s : Strategy 𝔯) : Computable s.wagerQ :=
-  (primrec_rat_div.to_comp.comp s.reserved.computable_absWager
+  (Klr.RationalComputability.primrec_rat_div.to_comp.comp s.reserved.computable_absWager
     (Computable.const (𝔯 : ℚ))).of_eq fun _ => rfl
 
 /-- The total absolute fraction is `𝔯` times the scaled wager. -/

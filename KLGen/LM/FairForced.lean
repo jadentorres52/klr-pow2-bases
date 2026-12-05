@@ -57,7 +57,7 @@ theorem inputEvent_children_iUnion (π : ScanRule 𝔯) (v : List (Fin 𝔯)) :
 
 theorem measure_children (μ : Measure (ℕ → Fin 𝔯)) (π : ScanRule 𝔯) (v : List (Fin 𝔯)) :
     ∑ e : Fin 𝔯, μ (inputEvent π (v ++ [e])) = μ (inputEvent π v) := by
-  rw [← inputEvent_children_iUnion π v, measure_iUnion_fintype]
+  rw [← inputEvent_children_iUnion π v, measure_iUnion_fintype' μ]
   · intro e e' hne
     apply Set.disjoint_left.mpr
     intro X h₁ h₂
@@ -105,7 +105,7 @@ theorem sum_classAvg_mul (f c : Fin 𝔯 → ℝ) (hc : ∀ e e', res 𝔭 e = r
     _ = (𝔭 / 𝔯 : ℝ) * ∑ e', (𝔯 / 𝔭 : ℝ) * (f e' * c e') := by
         congr 1
         apply Finset.sum_congr rfl; intro e' _
-        rw [← Finset.sum_filter, Finset.sum_const, card_class e', nsmul_eq_mul]
+        rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, card_class e']
     _ = ∑ e, f e * c e := by
         rw [← Finset.mul_sum, ← mul_assoc, div_mul_div_comm, mul_comm (𝔭 : ℝ),
           div_self (mul_ne_zero hr0 hp0), one_mul]
@@ -127,10 +127,14 @@ theorem classAvg_ge (f : Fin 𝔯 → ℝ) (hf : ∀ e, -(1 / 2 : ℝ) ≤ f e) 
     -(1 / 2 : ℝ) ≤ classAvg 𝔭 f e := by
   have hp0 : (0 : ℝ) < 𝔭 := by exact_mod_cast (Fact.out : 𝔭.Prime).pos
   have hr0 : (0 : ℝ) < 𝔯 := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne 𝔯)
-  have hsum : ∑ e', (if res 𝔭 e' = res 𝔭 e then f e' else 0) ≥
-      ∑ e', (if res 𝔭 e' = res 𝔭 e then -(1 / 2 : ℝ) else 0) :=
-    Finset.sum_le_sum fun e' _ => by split_ifs <;> simp [hf e']
-  rw [← Finset.sum_filter, Finset.sum_const, card_class e, nsmul_eq_mul] at hsum
+  have hsum : (𝔯 / 𝔭 : ℝ) * (-(1 / 2)) ≤ ∑ e', (if res 𝔭 e' = res 𝔭 e then f e' else 0) := by
+    calc (𝔯 / 𝔭 : ℝ) * (-(1 / 2))
+        = ∑ e', (if res 𝔭 e' = res 𝔭 e then -(1 / 2 : ℝ) else 0) := by
+          rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, card_class e]
+      _ ≤ _ := Finset.sum_le_sum fun e' _ => by
+          split_ifs
+          · exact hf e'
+          · exact le_refl _
   unfold classAvg
   calc -(1 / 2 : ℝ) = (𝔭 / 𝔯 : ℝ) * ((𝔯 / 𝔭) * (-(1 / 2))) := by field_simp
     _ ≤ _ := by gcongr
@@ -266,7 +270,6 @@ theorem balanced_weightedBalance (μ : Measure (ℕ → Fin 𝔯)) (π : ScanRul
       _ = ∑ e, m e := by
           rw [← Finset.sum_add_distrib]; apply Finset.sum_congr rfl; intro e _
           field_simp [hpos e]
-          ring
 
 /-! ### The maximal inequality for a weighted-balanced account -/
 
@@ -397,10 +400,12 @@ theorem ae_bounded_of_weightedBalance (μ : Measure (ℕ → Fin 𝔯)) [IsProba
 /-! ### The fair/forced criterion -/
 
 /-- The forced absolute wager at a history. -/
-noncomputable def forcedAmount (v : List (Fin 𝔯)) : ℝ :=
+noncomputable def forcedAmount (select : List (Fin 𝔯) → Bool) (f : List (Fin 𝔯) → Fin 𝔯 → ℝ)
+    (v : List (Fin 𝔯)) : ℝ :=
   if select v then 0 else ∑ e, |f v e|
 
-theorem forcedAmount_nonneg (v : List (Fin 𝔯)) : 0 ≤ forcedAmount select f v := by
+theorem forcedAmount_nonneg (select : List (Fin 𝔯) → Bool) (f : List (Fin 𝔯) → Fin 𝔯 → ℝ)
+    (v : List (Fin 𝔯)) : 0 ≤ forcedAmount select f v := by
   unfold forcedAmount
   split_ifs
   · exact le_refl 0
@@ -416,26 +421,39 @@ theorem ae_bounded_capital (μ : Measure (ℕ → Fin 𝔯)) [IsProbabilityMeasu
     (hfair : FairLaw μ π select) (hclass : ClassLaw 𝔭 μ π)
     (hforced : ∀ᵐ X ∂μ, Summable (fun n => forcedAmount select f (π.transcript X n))) :
     ∀ᵐ X ∂μ, ∃ B : ℝ, ∀ n, N (π.transcript X n) ≤ B := by
-  set A := account (balancedFactor (𝔭 := 𝔭) select f)
-  set F := account (forcedFactor (𝔭 := 𝔭) select f)
+  obtain ⟨A, hA⟩ : ∃ A, A = account (balancedFactor (𝔭 := 𝔭) select f) := ⟨_, rfl⟩
+  obtain ⟨F, hF⟩ : ∃ F, F = account (forcedFactor (𝔭 := 𝔭) select f) := ⟨_, rfl⟩
+  have hA0 : A [] = 1 := by rw [hA]; rfl
+  have hF0' : F [] = 1 := by rw [hF]; rfl
+  have hAs : ∀ v e, A (v ++ [e]) = A v * balancedFactor (𝔭 := 𝔭) select f v e := by
+    intro v e; rw [hA]; exact account_snoc _ v e
+  have hFs : ∀ v e, F (v ++ [e]) = F v * forcedFactor (𝔭 := 𝔭) select f v e := by
+    intro v e; rw [hF]; exact account_snoc _ v e
   have hNAF : ∀ v, N v = A v * F v := by
     intro v
     induction v using List.reverseRecOn with
-    | nil => simp [A, F, hN0]
+    | nil => rw [hN0, hA0, hF0', one_mul]
     | append_singleton v e ih =>
-      rw [hNstep, ih, account_snoc, account_snoc, factor_eq hf v e]
+      rw [hNstep, ih, hAs, hFs, factor_eq (𝔭 := 𝔭) hf v e]
       ring
   have hA_nonneg : ∀ v, 0 ≤ A v := by
     intro v
     induction v using List.reverseRecOn with
-    | nil => simp [A]
+    | nil => rw [hA0]; norm_num
     | append_singleton v e ih =>
-      rw [account_snoc]
+      rw [hAs]
       exact mul_nonneg ih (balancedFactor_nonneg hf v e)
+  have hF_nonneg : ∀ v, 0 ≤ F v := by
+    intro v
+    induction v using List.reverseRecOn with
+    | nil => rw [hF0']; norm_num
+    | append_singleton v e ih =>
+      rw [hFs]
+      exact mul_nonneg ih (forcedFactor_nonneg hf v e)
   have hbal : ∀ v, ∑ e : Fin 𝔯, ENNReal.ofReal (A (v ++ [e])) * μ (inputEvent π (v ++ [e])) =
       ENNReal.ofReal (A v) * μ (inputEvent π v) := by
     intro v
-    simp only [account_snoc, A]
+    simp only [hAs]
     simp_rw [ENNReal.ofReal_mul (hA_nonneg v), mul_assoc]
     rw [← Finset.mul_sum, balanced_weightedBalance μ π hf hsum hfair hclass v
       (measure_ne_top _ _)]
@@ -443,33 +461,20 @@ theorem ae_bounded_capital (μ : Measure (ℕ → Fin 𝔯)) [IsProbabilityMeasu
       Real.exp (∑ t ∈ Finset.range n, forcedAmount select f (π.transcript X t)) := by
     intro X n
     induction n with
-    | zero => simp [F]
+    | zero => simp [hF0']
     | succ n ih =>
-      rw [ScanRule.transcript_succ, account_snoc, Finset.sum_range_succ, Real.exp_add]
-      have hF0 : 0 ≤ F (π.transcript X n) := by
-        clear ih
-        induction (π.transcript X n) using List.reverseRecOn with
-        | nil => simp [F]
-        | append_singleton w e ihw =>
-          rw [account_snoc]
-          exact mul_nonneg ihw (forcedFactor_nonneg hf w e)
+      rw [ScanRule.transcript_succ, hFs, Finset.sum_range_succ, Real.exp_add]
       exact mul_le_mul ih (forcedFactor_le_exp _ _) (forcedFactor_nonneg hf _ _)
         (Real.exp_pos _).le
-  filter_upwards [ae_bounded_of_weightedBalance μ A π (by simp [A]) hbal, hforced]
-    with X hA hsumm
-  obtain ⟨B, hB⟩ := hA
+  filter_upwards [ae_bounded_of_weightedBalance μ A π hA0 hbal, hforced]
+    with X hX hsumm
+  obtain ⟨B, hB⟩ := hX
   let S := ∑' n, forcedAmount select f (π.transcript X n)
   refine ⟨max 0 B * Real.exp S, fun n => ?_⟩
   have hsum_le : (∑ t ∈ Finset.range n, forcedAmount select f (π.transcript X t)) ≤ S :=
-    hsumm.sum_le_tsum _ (fun _ _ => forcedAmount_nonneg _)
+    hsumm.sum_le_tsum _ (fun _ _ => forcedAmount_nonneg _ _ _)
   rw [hNAF]
-  have hF0 : 0 ≤ F (π.transcript X n) := by
-    induction (π.transcript X n) using List.reverseRecOn with
-    | nil => simp [F]
-    | append_singleton w e ihw =>
-      rw [account_snoc]
-      exact mul_nonneg ihw (forcedFactor_nonneg hf w e)
   exact mul_le_mul ((hB n).trans (le_max_right _ _))
-    ((hFle X n).trans (Real.exp_le_exp.mpr hsum_le)) hF0 (le_max_left _ _)
+    ((hFle X n).trans (Real.exp_le_exp.mpr hsum_le)) (hF_nonneg _) (le_max_left _ _)
 
 end KLGen.FairForced

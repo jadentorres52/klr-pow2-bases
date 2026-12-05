@@ -44,8 +44,8 @@ theorem shiftVal_lt [NeZero 𝔭] (hpr : 𝔭 ∣ 𝔯) (a : ZMod 𝔭) (e : Fin
   have hp : 0 < 𝔭 := Nat.pos_of_ne_zero (NeZero.ne 𝔭)
   obtain ⟨k, rfl⟩ := hpr
   have he : e.val / 𝔭 < k := by
-    rw [Nat.div_lt_iff_lt_mul hp, Nat.mul_comm]
-    exact e.isLt
+    rw [Nat.div_lt_iff_lt_mul hp]
+    exact lt_of_lt_of_eq e.isLt (Nat.mul_comm 𝔭 k)
   have hm : (e.val % 𝔭 + a.val) % 𝔭 < 𝔭 := Nat.mod_lt _ hp
   unfold shiftVal
   calc 𝔭 * (e.val / 𝔭) + (e.val % 𝔭 + a.val) % 𝔭 < 𝔭 * (e.val / 𝔭) + 𝔭 := by omega
@@ -85,14 +85,12 @@ theorem shift_shift [NeZero 𝔭] (hpr : 𝔭 ∣ 𝔯) (a b : ZMod 𝔭) (e : F
   have hp : 0 < 𝔭 := Nat.pos_of_ne_zero (NeZero.ne 𝔭)
   apply Fin.ext
   simp only [shift]
+  rw [show shiftVal 𝔭 b (shiftVal 𝔭 a e.val) =
+      𝔭 * (shiftVal 𝔭 a e.val / 𝔭) + (shiftVal 𝔭 a e.val % 𝔭 + b.val) % 𝔭 from rfl,
+    shiftVal_div, shiftVal_mod]
   unfold shiftVal
-  rw [shiftVal_div, shiftVal_mod]
   congr 1
-  rw [ZMod.val_add, Nat.add_mod (e.val % 𝔭 + a.val) b.val, Nat.add_mod (e.val % 𝔭),
-    Nat.add_mod (e.val % 𝔭) ((a.val + b.val) % 𝔭)]
-  simp only [Nat.mod_mod]
-  rw [← Nat.add_mod, ← Nat.add_mod, ← Nat.add_mod, Nat.add_assoc]
-  rw [Nat.add_mod (e.val % 𝔭) (a.val + b.val), Nat.mod_mod, ← Nat.add_mod]
+  rw [ZMod.val_add, Nat.mod_add_mod, Nat.add_mod_mod, Nat.add_assoc]
 
 /-- Shifting residues is a bijection of the digits. -/
 def shiftEquiv [NeZero 𝔭] (hpr : 𝔭 ∣ 𝔯) (a : ZMod 𝔭) : Fin 𝔯 ≃ Fin 𝔯 where
@@ -115,7 +113,7 @@ theorem digitMeasure_map_equiv [NeZero 𝔯] (σ : Fin 𝔯 ≃ Fin 𝔯) :
 theorem uniformMeasure_map_pi_equiv [NeZero 𝔯] (σ : ℕ → Fin 𝔯 ≃ Fin 𝔯) :
     (uniformMeasure 𝔯).map (fun X n => σ n (X n)) = uniformMeasure 𝔯 := by
   unfold uniformMeasure
-  rw [Measure.infinitePi_map_pi (fun n => measurable_of_countable (σ n))]
+  rw [Measure.infinitePi_map_pi (fun _ => digitMeasure 𝔯) (fun n => measurable_of_countable (σ n))]
   simp only [digitMeasure_map_equiv]
 
 theorem measurable_pi_equiv [NeZero 𝔯] (σ : ℕ → Fin 𝔯 ≃ Fin 𝔯) :
@@ -123,6 +121,19 @@ theorem measurable_pi_equiv [NeZero 𝔯] (σ : ℕ → Fin 𝔯 ≃ Fin 𝔯) :
   apply measurable_pi_lambda
   intro n
   exact (measurable_of_countable (σ n)).comp (measurable_pi_apply n)
+
+/-- Additivity of a measure over a finite disjoint measurable family. -/
+theorem measure_iUnion_fintype' {α ι : Type*} [MeasurableSpace α] [Fintype ι] (μ : Measure α)
+    {f : ι → Set α} (hn : Pairwise (Function.onFun Disjoint f)) (h : ∀ i, MeasurableSet (f i)) :
+    μ (⋃ i, f i) = ∑ i, μ (f i) := by
+  rw [measure_iUnion hn h, tsum_fintype]
+
+/-- Casting an exact quotient to `ℝ≥0∞`. -/
+theorem natCast_div_of_dvd' {a b : ℕ} (hb : b ≠ 0) (h : b ∣ a) :
+    ((a / b : ℕ) : ℝ≥0∞) = (a : ℝ≥0∞) / b := by
+  obtain ⟨k, rfl⟩ := h
+  rw [Nat.mul_div_cancel_left _ (Nat.pos_of_ne_zero hb), Nat.cast_mul, mul_comm,
+    ENNReal.mul_div_cancel_right (by exact_mod_cast hb) (ENNReal.natCast_ne_top b)]
 
 /-! ### Fibres of the residue map -/
 
@@ -154,8 +165,8 @@ theorem card_res_fiber [NeZero 𝔭] (hpr : 𝔭 ∣ 𝔯) (s : ZMod 𝔭) :
         unfold res at this
         rwa [ZMod.val_natCast] at this
       have hq : e.val / 𝔭 < k := by
-        rw [Nat.div_lt_iff_lt_mul hp, Nat.mul_comm]
-        exact e.isLt
+        rw [Nat.div_lt_iff_lt_mul hp]
+        exact lt_of_lt_of_eq e.isLt (Nat.mul_comm 𝔭 k)
       refine ⟨⟨e.val / 𝔭, hq⟩, ?_⟩
       apply Subtype.ext
       apply Fin.ext

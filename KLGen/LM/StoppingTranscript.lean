@@ -289,7 +289,7 @@ theorem finiteStage_cond_unionEvent {κ : Type*} [Finite κ]
   apply cond_unionEvent (AffineBlock.finiteStageLaw old) π hW B.measurableSet_event
     (((𝔭 : ℝ≥0∞)⁻¹) ^ B.rank) hprob
   · exact pow_ne_zero _ (ENNReal.inv_ne_zero.mpr (ENNReal.natCast_ne_top 𝔭))
-  · exact pow_ne_top (ENNReal.inv_ne_top.mpr (by exact_mod_cast (Fact.out : 𝔭.Prime).ne_zero))
+  · exact ENNReal.pow_ne_top (ENNReal.inv_ne_top.mpr (by exact_mod_cast (Fact.out : 𝔭.Prime).ne_zero))
   · intro v hv
     exact AffineBlock.finiteStage_identity old B hdis π v (hfull v hv)
 

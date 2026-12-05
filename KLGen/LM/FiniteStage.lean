@@ -246,6 +246,8 @@ theorem card_constraint_mul_pow {κ : Type*} [Fintype κ] [DecidableEq κ] (hpr 
   have hp : 𝔭 ≠ 0 := (Fact.out : 𝔭.Prime).ne_zero
   have : NeZero 𝔭 := ⟨hp⟩
   -- partition the assignments according to their residue vector
+  letI : Fintype (Klr.Affine.Fiber L z) :=
+    inferInstanceAs (Fintype {x : κ → ZMod 𝔭 // L x = z})
   have hsplit : Fintype.card {u : κ → Fin 𝔯 // L (resVec 𝔭 u) = z} =
       Fintype.card (Klr.Affine.Fiber L z) * (𝔯 / 𝔭) ^ Fintype.card κ := by
     let eqv : {u : κ → Fin 𝔯 // L (resVec 𝔭 u) = z} ≃
@@ -253,10 +255,7 @@ theorem card_constraint_mul_pow {κ : Type*} [Fintype κ] [DecidableEq κ] (hpr 
       { toFun := fun u => ⟨⟨resVec 𝔭 u.val, u.property⟩, ⟨u.val, rfl⟩⟩
         invFun := fun x => ⟨x.2.val, by rw [x.2.property]; exact x.1.property⟩
         left_inv := fun u => rfl
-        right_inv := fun x => by
-          rcases x with ⟨⟨w, hw⟩, ⟨u, hu⟩⟩
-          subst hu
-          rfl }
+        right_inv := fun x => Sigma.subtype_ext (Subtype.ext x.2.property) rfl }
     rw [Fintype.card_congr eqv, Fintype.card_sigma]
     simp only [card_resVec_fiber hpr, Finset.sum_const, Finset.card_univ, smul_eq_mul]
   have hfib : Nat.card (Klr.Affine.Fiber L z) =
@@ -291,9 +290,7 @@ theorem card_joint_mul_pow_eq_card_background [Finite ι] (hpr : 𝔭 ∣ 𝔯) 
     { toFun := fun x => ⟨⟨observedPart O x.val, x.property.1⟩, ⟨unreadPart O x.val, by
         have h := x.property.2
         rw [resVec_eq_extend O x.val, map_add] at h
-        change D (extendUnread O (resVec 𝔭 (unreadPart O x.val))) = _
-        rw [← h]
-        abel⟩⟩
+        exact eq_sub_of_add_eq' h⟩⟩
       invFun := fun q => ⟨merge O q.1.val q.2.val, by
         refine ⟨by simpa using q.1.property, ?_⟩
         rw [resVec_eq_extend O, observedPart_merge, unreadPart_merge, map_add]
@@ -316,13 +313,9 @@ theorem card_joint_mul_pow_eq_card_background [Finite ι] (hpr : 𝔭 ∣ 𝔯) 
   rw [Nat.card_congr eqvJ, Nat.card_congr eqvB, Nat.card_sigma, Nat.card_prod,
     Finset.sum_mul]
   simp only [Nat.card_eq_fintype_card]
-  rw [Fintype.card_fun, Fintype.card_fin, Finset.sum_const, Finset.card_univ, smul_eq_mul]
-  congr 1
-  · rfl
-  · apply Finset.sum_congr rfl
-    intro o _
-    exact card_constraint_mul_pow hpr (unreadMap D O) hD _
-  all_goals rfl
+  rw [Finset.sum_congr rfl (fun o _ => card_constraint_mul_pow hpr (unreadMap D O) hD _),
+    Finset.sum_const, Finset.card_univ, smul_eq_mul]
+  simp
 
 end AffineObservation
 

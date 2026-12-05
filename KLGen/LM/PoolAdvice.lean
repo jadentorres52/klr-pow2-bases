@@ -19,6 +19,8 @@ namespace KLGen.PoolAdvice
 
 open KLBase
 
+variable {𝔯 : ℕ} [NeZero 𝔯]
+
 /-- A fixed finite list of total scans has a total query dispatcher. Indices
 outside the list are harmlessly assigned the constant-zero query. -/
 def query : List (ScanRule 𝔯) → ℕ → List (Fin 𝔯) → ℕ

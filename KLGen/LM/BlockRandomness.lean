@@ -73,19 +73,13 @@ theorem classLaw (B : ℕ → AffineBlock 𝔯 𝔭)
   intro v e e' h
   exact BlockProductAnswer.child_mass_class B hdis π v e e' h
 
-theorem law_isProbabilityMeasure (B : ℕ → AffineBlock 𝔯 𝔭)
-    (hdis : Pairwise (fun i j => Disjoint (B i).support (B j).support)) :
-    IsProbabilityMeasure (BlockProduct.law B hdis) := by
-  unfold BlockProduct.law
-  infer_instance
-
 /-- A normalized strategy fails under the actual block law if its forced wagers sum. -/
 theorem ae_not_succeeds (B : ℕ → AffineBlock 𝔯 𝔭)
     (hdis : Pairwise (fun i j => Disjoint (B i).support (B j).support))
     (s : Strategy 𝔯)
     (hforced : ∀ᵐ X ∂BlockProduct.law B hdis, Summable (forcedWagers B s X)) :
     ∀ᵐ X ∂BlockProduct.law B hdis, ¬s.normalize.Succeeds X := by
-  have := law_isProbabilityMeasure B hdis
+  have := BlockProduct.law_isProbabilityMeasure B hdis
   have hbound := FairForced.ae_bounded_capital (𝔭 := 𝔭) (BlockProduct.law B hdis) s.scan
     (select := fairSelect B s.scan) (f := fraction s)
     (fun v => ((s.reserved.normalizedValue v : ℚ) : ℝ))

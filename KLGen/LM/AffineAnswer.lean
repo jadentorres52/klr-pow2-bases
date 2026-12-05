@@ -191,7 +191,7 @@ theorem swapAt_mem_of_res (H : Set (ℕ → Fin 𝔯)) (q : ℕ) (e e' : Fin �
   apply hH
   · intro n hn
     simp [swapAt, hn]
-  · simp only [swapAt, if_pos rfl]
+  · simp only [swapAt, ↓reduceIte]
     by_cases h1 : X q = e
     · rw [h1, Equiv.swap_apply_left, hres]
     · by_cases h2 : X q = e'

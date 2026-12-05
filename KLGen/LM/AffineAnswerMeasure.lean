@@ -88,7 +88,7 @@ theorem mass_digit_eq_of_swap (H : Set (ℕ → Fin 𝔯)) (hH : MeasurableSet H
   apply mass_eq_of_invariant H hH (swapAt q e e') (measurable_swapAt q e e')
     (uniformMeasure_map_swapAt q e e') hinv _ _ (measurableSet_digitEvent q e')
   intro X
-  simp only [digitEvent, Set.mem_setOf_eq, swapAt, if_pos rfl]
+  simp only [digitEvent, Set.mem_setOf_eq, swapAt, ↓reduceIte]
   constructor
   · intro h
     have := congrArg (Equiv.swap e e') h
@@ -114,7 +114,7 @@ theorem sum_mass_digit (H : Set (ℕ → Fin 𝔯)) (hH : MeasurableSet H) (q : 
     ext X
     simp [digitEvent]
   conv_rhs => rw [hU]
-  rw [measure_iUnion_fintype]
+  rw [measure_iUnion_fintype' (uniformMeasure 𝔯)]
   · intro e e' hne
     exact Set.disjoint_left.mpr fun X h₁ h₂ => hne (h₁.2.symm.trans h₂.2)
   · exact fun e => hH.inter (measurableSet_digitEvent q e)
@@ -158,7 +158,7 @@ theorem mass_digit_of_forced (hpr : 𝔭 ∣ 𝔯) (H : Set (ℕ → Fin 𝔯)) 
       ext X
       simp only [Set.mem_inter_iff, Set.mem_empty_iff_false, iff_false, not_and]
       intro hX hXq
-      exact he' (by rw [← hXq.symm ▸ (show X q = e' from hXq)]; exact hsub X hX)
+      exact he' ((show X q = e' from hXq) ▸ hsub X hX)
     rw [this, measure_empty]
   split_ifs with hes
   · -- all digits in the class of `s` have the mass of `e`
@@ -169,21 +169,23 @@ theorem mass_digit_of_forced (hpr : 𝔭 ∣ 𝔯) (H : Set (ℕ → Fin 𝔯)) 
       · exact mass_digit_eq_of_swap H hH q e' e (hswap e' e (he'.trans hes.symm))
       · exact hzero e' he'
     have hsum := sum_mass_digit H hH q
-    simp only [hclass] at hsum
+    rw [Finset.sum_congr rfl (fun e' _ => hclass e')] at hsum
     rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul] at hsum
     have hcard : ((Finset.univ.filter fun e' : Fin 𝔯 => res 𝔭 e' = s).card : ℝ≥0∞) =
         (𝔯 : ℝ≥0∞) / 𝔭 := by
       have h1 : (Finset.univ.filter fun e' : Fin 𝔯 => res 𝔭 e' = s).card = 𝔯 / 𝔭 := by
         rw [← card_res_fiber hpr s, Fintype.card_subtype]
       rw [h1]
-      have hp0 : (𝔭 : ℝ≥0∞) ≠ 0 := by exact_mod_cast NeZero.ne 𝔭
-      rw [ENNReal.natCast_div_of_dvd hpr]
+      have hp0' : 𝔭 ≠ 0 := NeZero.ne 𝔭
+      rw [natCast_div_of_dvd' hp0' hpr]
     rw [hcard] at hsum
     have hp0 : (𝔭 : ℝ≥0∞) ≠ 0 := by exact_mod_cast NeZero.ne 𝔭
     have hr0 : (𝔯 : ℝ≥0∞) ≠ 0 := by exact_mod_cast NeZero.ne 𝔯
-    rw [← hsum, ← mul_assoc, ENNReal.div_mul_div_comm, mul_comm (𝔭 : ℝ≥0∞),
-      ENNReal.div_self (mul_ne_zero hr0 hp0) (ENNReal.mul_ne_top (ENNReal.natCast_ne_top _)
-        (ENNReal.natCast_ne_top _)), one_mul]
+    have h1 : (𝔭 : ℝ≥0∞) / 𝔯 * ((𝔯 : ℝ≥0∞) / 𝔭) = 1 := by
+      rw [div_eq_mul_inv, div_eq_mul_inv, mul_assoc, ← mul_assoc ((𝔯 : ℝ≥0∞)⁻¹),
+        ENNReal.inv_mul_cancel hr0 (ENNReal.natCast_ne_top _), one_mul,
+        ENNReal.mul_inv_cancel hp0 (ENNReal.natCast_ne_top _)]
+    rw [← hsum, ← mul_assoc, h1, one_mul]
   · exact hzero e hes
 
 end KLGen.AffineAnswer

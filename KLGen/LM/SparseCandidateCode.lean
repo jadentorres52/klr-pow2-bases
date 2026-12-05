@@ -20,6 +20,8 @@ namespace KLGen.SparseCandidateCode
 
 open SparseCandidate Klr.RandomMatrix KLGen.RandomMatrix AffineCode
 
+variable {𝔭 : ℕ} [Fact 𝔭.Prime]
+
 variable {M m r : ℕ}
 
 /-- The candidate's columns, extended by zero to the whole pool. -/
