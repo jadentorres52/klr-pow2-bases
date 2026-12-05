@@ -21,7 +21,7 @@ open scoped ENNReal symmDiff Topology
 
 variable {𝔯 𝔭 : ℕ} [NeZero 𝔯] [Fact 𝔭.Prime] [Fact (𝔭 ∣ 𝔯)]
 
-theorem integrable_eval {d : ℕ} (table : (Fin d → Bool) → ℝ) :
+theorem integrable_eval {d : ℕ} (table : (Fin d → Fin 𝔯) → ℝ) :
     Integrable (eval table) (uniformMeasure 𝔯) := by
   exact (Integrable.of_finite (μ := Measure.map (bits d) (uniformMeasure 𝔯)) (f := table)).comp_measurable
     (measurable_prefix d)
@@ -56,7 +56,7 @@ theorem integral_norm_indicator_sub_indicator {s t : Set (ℕ → Fin 𝔯)}
 /-- A scalar indicator can be approximated by a real prefix table. -/
 theorem exists_realTable_indicator {H : Set (ℕ → Fin 𝔯)} (hH : MeasurableSet H) (c : ℝ)
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ (d : ℕ) (table : (Fin d → Bool) → ℝ),
+    ∃ (d : ℕ) (table : (Fin d → Fin 𝔯) → ℝ),
       (∫ X, ‖eval table X - H.indicator (fun _ => c) X‖ ∂(uniformMeasure 𝔯)) < ε := by
   classical
   obtain ⟨d, table, ht⟩ := exists_event_measureReal_symmDiff_lt hH
@@ -77,7 +77,7 @@ theorem exists_realTable_indicator {H : Set (ℕ → Fin 𝔯)} (hH : Measurable
 
 /-- Every measurable simple real function admits finite-prefix L1 approximations. -/
 theorem exists_realTable_simpleFunc (f : SimpleFunc (ℕ → Fin 𝔯) ℝ) :
-    ∀ (ε : ℝ), 0 < ε → ∃ (d : ℕ) (table : (Fin d → Bool) → ℝ),
+    ∀ (ε : ℝ), 0 < ε → ∃ (d : ℕ) (table : (Fin d → Fin 𝔯) → ℝ),
       (∫ X, ‖eval table X - f X‖ ∂(uniformMeasure 𝔯)) < ε := by
   classical
   induction f using SimpleFunc.induction with
@@ -89,7 +89,7 @@ theorem exists_realTable_simpleFunc (f : SimpleFunc (ℕ → Fin 𝔯) ℝ) :
     intro ε hε
     obtain ⟨d, a, ha⟩ := hf (ε / 2) (half_pos hε)
     obtain ⟨e, b, hb⟩ := hg (ε / 2) (half_pos hε)
-    let table : (Fin (max d e) → Bool) → ℝ := fun u =>
+    let table : (Fin (max d e) → Fin 𝔯) → ℝ := fun u =>
       liftTable (Nat.le_max_left d e) a u + liftTable (Nat.le_max_right d e) b u
     refine ⟨max d e, table, ?_⟩
     have hpoint (X : (ℕ → Fin 𝔯)) :
@@ -114,7 +114,7 @@ theorem exists_realTable_simpleFunc (f : SimpleFunc (ℕ → Fin 𝔯) ℝ) :
 /-- Finite real prefix tables are dense in the real integrable functions. -/
 theorem exists_realTable_integral_norm_sub_lt {f : (ℕ → Fin 𝔯) → ℝ}
     (hfm : Measurable f) (hf : Integrable f (uniformMeasure 𝔯)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ (d : ℕ) (table : (Fin d → Bool) → ℝ),
+    ∃ (d : ℕ) (table : (Fin d → Fin 𝔯) → ℝ),
       (∫ X, ‖eval table X - f X‖ ∂(uniformMeasure 𝔯)) < ε := by
   obtain ⟨n, hn⟩ := ((tendsto_integral_norm_approxOn_sub hfm hf).eventually
     (gt_mem_nhds (half_pos hε))).exists
@@ -127,10 +127,10 @@ theorem exists_realTable_integral_norm_sub_lt {f : (ℕ → Fin 𝔯) → ℝ}
   linarith
 
 /-- A finite real table has a uniformly close rational table. -/
-theorem exists_ratTable_uniform_lt {d : ℕ} (table : (Fin d → Bool) → ℝ)
+theorem exists_ratTable_uniform_lt {d : ℕ} (table : (Fin d → Fin 𝔯) → ℝ)
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ q : (Fin d → Bool) → ℚ, ∀ u, ‖(q u : ℝ) - table u‖ < ε := by
-  have h (u : Fin d → Bool) : ∃ q : ℚ, ‖(q : ℝ) - table u‖ < ε := by
+    ∃ q : (Fin d → Fin 𝔯) → ℚ, ∀ u, ‖(q u : ℝ) - table u‖ < ε := by
+  have h (u : Fin d → Fin 𝔯) : ∃ q : ℚ, ‖(q : ℝ) - table u‖ < ε := by
     obtain ⟨q, hlo, hhi⟩ := exists_rat_btwn
       (show table u - ε < table u + ε by linarith)
     refine ⟨q, ?_⟩
@@ -142,7 +142,7 @@ theorem exists_ratTable_uniform_lt {d : ℕ} (table : (Fin d → Bool) → ℝ)
 /-- Rational-valued finite tables are dense in L1 on fair-coin (ℕ → Fin 𝔯) space. -/
 theorem exists_ratTable_integral_norm_sub_lt {f : (ℕ → Fin 𝔯) → ℝ}
     (hfm : Measurable f) (hf : Integrable f (uniformMeasure 𝔯)) {ε : ℝ} (hε : 0 < ε) :
-    ∃ (d : ℕ) (table : (Fin d → Bool) → ℚ),
+    ∃ (d : ℕ) (table : (Fin d → Fin 𝔯) → ℚ),
       (∫ X, ‖((eval table X : ℚ) : ℝ) - f X‖ ∂(uniformMeasure 𝔯)) < ε := by
   obtain ⟨d, table, ht⟩ := exists_realTable_integral_norm_sub_lt hfm hf (half_pos hε)
   obtain ⟨q, hq⟩ := exists_ratTable_uniform_lt table (half_pos hε)
@@ -179,7 +179,7 @@ also valued in `[0,1]`, with arbitrarily small L1 error. -/
 theorem exists_unitRatTable_integral_norm_sub_lt {f : (ℕ → Fin 𝔯) → ℝ}
     (hfm : Measurable f) (hf0 : ∀ X, 0 ≤ f X) (hf1 : ∀ X, f X ≤ 1)
     {ε : ℝ} (hε : 0 < ε) :
-    ∃ (d : ℕ) (table : (Fin d → Bool) → ℚ),
+    ∃ (d : ℕ) (table : (Fin d → Fin 𝔯) → ℚ),
       (∀ u, 0 ≤ table u ∧ table u ≤ 1) ∧
       (∫ X, ‖((eval table X : ℚ) : ℝ) - f X‖ ∂(uniformMeasure 𝔯)) < ε := by
   have hf : Integrable f (uniformMeasure 𝔯) := Integrable.of_bound hfm.aestronglyMeasurable 1
@@ -187,7 +187,7 @@ theorem exists_unitRatTable_integral_norm_sub_lt {f : (ℕ → Fin 𝔯) → ℝ
       rw [Real.norm_eq_abs, abs_of_nonneg (hf0 X)]
       exact hf1 X)
   obtain ⟨d, table, ht⟩ := exists_ratTable_integral_norm_sub_lt hfm hf hε
-  let q : (Fin d → Bool) → ℚ := fun u => min 1 (max 0 (table u))
+  let q : (Fin d → Fin 𝔯) → ℚ := fun u => min 1 (max 0 (table u))
   refine ⟨d, q, ?_, ?_⟩
   · intro u
     exact ⟨le_min (by norm_num) (le_max_left _ _), min_le_left _ _⟩
@@ -208,7 +208,7 @@ theorem exists_common_tables {ι : Type*} [Finite ι]
     (f : ι → (ℕ → Fin 𝔯) → ℝ) (hfm : ∀ i, Measurable (f i))
     (hf0 : ∀ i X, 0 ≤ f i X) (hf1 : ∀ i X, f i X ≤ 1)
     {εH εf : ℝ} (hεH : 0 < εH) (hεf : 0 < εf) :
-    ∃ (d : ℕ) (high : ι → (Fin d → Bool) → Bool) (value : ι → (Fin d → Bool) → ℚ),
+    ∃ (d : ℕ) (high : ι → (Fin d → Fin 𝔯) → Bool) (value : ι → (Fin d → Fin 𝔯) → ℚ),
       ∀ i, (uniformMeasure 𝔯).real (event (high i) ∆ H i) < εH ∧
         (∀ u, 0 ≤ value i u ∧ value i u ≤ 1) ∧
         (∫ X, ‖((eval (value i) X : ℚ) : ℝ) - f i X‖ ∂(uniformMeasure 𝔯)) < εf := by

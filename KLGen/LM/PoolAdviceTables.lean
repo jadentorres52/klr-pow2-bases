@@ -23,19 +23,19 @@ variable {𝔯 𝔭 : ℕ} [NeZero 𝔯] [Fact 𝔭.Prime] [Fact (𝔭 ∣ 𝔯)
 
 /-- Every function on depth-d binary words has a finite list representation,
 using the same ordinary word encodings as the pool checker. -/
-theorem exists_list_table {β : Type*} (d : ℕ) (f : (Fin d → Bool) → β) (default : β) :
-    ∃ L : List β, ∀ u : Fin d → Bool,
+theorem exists_list_table {β : Type*} (d : ℕ) (f : (Fin d → Fin 𝔯) → β) (default : β) :
+    ∃ L : List β, ∀ u : Fin d → Fin 𝔯,
       L.getD (Encodable.encode (List.ofFn u)) default = f u := by
   classical
-  let bound := (Finset.univ : Finset (Fin d → Bool)).sup
+  let bound := (Finset.univ : Finset (Fin d → Fin 𝔯)).sup
     (fun u => Encodable.encode (List.ofFn u)) + 1
   let value (n : ℕ) : β := f (fun i =>
-    ((@Encodable.decode (List (Fin 𝔯)) inferInstance n).getD []).getD i.val false)
+    ((@Encodable.decode (List (Fin 𝔯)) inferInstance n).getD []).getD i.val 0)
   refine ⟨List.ofFn (fun n : Fin bound => value n.val), ?_⟩
   intro u
   have hu : Encodable.encode (List.ofFn u) < bound := by
     exact Nat.lt_succ_of_le (Finset.le_sup
-      (f := fun u : Fin d → Bool => Encodable.encode (List.ofFn u)) (Finset.mem_univ u))
+      (f := fun u : Fin d → Fin 𝔯 => Encodable.encode (List.ofFn u)) (Finset.mem_univ u))
   simp only [List.getD_eq_getElem?_getD, List.getElem?_ofFn, hu, ↓reduceDIte,
     Option.getD_some]
   change value (Encodable.encode (List.ofFn u)) = f u
@@ -56,7 +56,7 @@ theorem inputPrefix_eq_ofFn (Z : (ℕ → Fin 𝔯)) (d : ℕ) :
 /-- The list representation evaluates exactly to the original finite table
 on every infinite sequence. -/
 theorem exists_list_prefix_table {β : Type*} (d : ℕ)
-    (f : (Fin d → Bool) → β) (default : β) :
+    (f : (Fin d → Fin 𝔯) → β) (default : β) :
     ∃ L : List β, ∀ Z : (ℕ → Fin 𝔯),
       L.getD (Encodable.encode (inputPrefix Z d)) default =
         PoolApproximation.eval f Z := by
@@ -68,7 +68,7 @@ theorem exists_list_prefix_table {β : Type*} (d : ℕ)
 /-- All the finitely many clopen and rational tables can be encoded together
 in one finite list, with a single common depth. -/
 theorem exists_advice_tables (d D : ℕ)
-    (H : Fin D → (Fin d → Bool) → Bool) (ψ : Fin D → (Fin d → Bool) → ℚ) :
+    (H : Fin D → (Fin d → Fin 𝔯) → Bool) (ψ : Fin D → (Fin d → Fin 𝔯) → ℚ) :
     ∃ tables : List Table, ∀ i : Fin D, ∀ Z : (ℕ → Fin 𝔯),
       ((tables.getD i.val ([], [])).1).getD
           (Encodable.encode (inputPrefix Z d)) false = PoolApproximation.eval (H i) Z ∧
@@ -92,7 +92,7 @@ theorem exists_approximating_advice (D z ℓ : ℕ) (δ γ : ℚ) (hδ : 0 < δ)
     ∃ A : Advice, A.positionBound = z ∧ A.protectedCount = ℓ ∧
       A.error = δ ∧ A.threshold = γ ∧ ∀ i : Fin D,
         (uniformMeasure 𝔯).real (highSet A i.val ∆ H i) < (δ : ℝ) ∧
-        (∀ Z, 0 ≤ approx A i.val Z ∧ approx A i.val Z ≤ 1) ∧
+        (∀ Z : ℕ → Fin 𝔯, 0 ≤ approx A i.val Z ∧ approx A i.val Z ≤ 1) ∧
         (∫ Z, |approx A i.val Z - g i Z| ∂(uniformMeasure 𝔯)) < (δ : ℝ) := by
   classical
   have hδr : (0 : ℝ) < δ := by exact_mod_cast hδ

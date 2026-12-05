@@ -43,7 +43,7 @@ structure FixedParameters {π : ℕ → (ScanRule 𝔯)} {a : ℕ → ℕ}
     (uniformMeasure 𝔯).real (Q.high i ∆ highSet advice i) < (advice.error : ℝ)
   function_approx : ∀ i < ℓ,
     (∫ Z, |approx advice i Z - Q.representative i Z| ∂(uniformMeasure 𝔯)) < (advice.error : ℝ)
-  approx_bounds : ∀ i < ℓ, ∀ Z, 0 ≤ approx advice i Z ∧ approx advice i Z ≤ 1
+  approx_bounds : ∀ i < ℓ, ∀ Z : ℕ → Fin 𝔯, 0 ≤ approx advice i Z ∧ approx advice i Z ≤ 1
   threshold_lower : Pool.weightedQueryLimsup π -
     3 * (protectedWeight advice * (advice.error : ℝ)) < (advice.threshold : ℝ)
   threshold_upper : (advice.threshold : ℝ) < Pool.weightedQueryLimsup π -
@@ -185,7 +185,7 @@ theorem near_one_strict {i : ℕ} (hi : i < ℓ) :
 
 /-- Fixed representatives are integrable on the probability space. -/
 theorem integrable_representative (i : ℕ) : Integrable (Q.representative i) (uniformMeasure 𝔯) :=
-  (Pool.integrable_L2 (Q.limit i)).congr (Q.representative_ae_eq i).symm
+  (Klr.Pool.integrable_L2 (Q.limit i)).congr (Q.representative_ae_eq i).symm
 
 /-- The cutoff controls final weighted coverage for every finite pool beyond
 it, including the empty pool. This is the global bound used for soundness. -/

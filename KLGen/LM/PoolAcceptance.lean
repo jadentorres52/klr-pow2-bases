@@ -138,7 +138,7 @@ theorem eventually_exists_accepted {π : ℕ → (ScanRule 𝔯)} {a : ℕ → �
     linarith [hhigh i hi, hGhigh i hi]
   · intro i hi
     have hrep : Integrable (D.representative i) (uniformMeasure 𝔯) :=
-      (integrable_L2 (D.limit i)).congr (D.representative_ae_eq i).symm
+      (Klr.Pool.integrable_L2 (D.limit i)).congr (D.representative_ae_eq i).symm
     have htri := PoolSoundness.integral_abs_sub_le_add
       (PoolQuery.integrable_readFraction (π i) G) hrep (PoolAdvice.integrable_approx A i)
     have happ : (∫ Z, |D.representative i Z - PoolAdvice.approx A i Z| ∂(uniformMeasure 𝔯)) <
