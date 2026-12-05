@@ -25,17 +25,22 @@ base-`r` strategies, using the `q`-ary definitions of `KLBase.Statement` interna
 
 | Module | Content | Status |
 | --- | --- | --- |
-| `KLGen.Agreement` | General ↔ KLBase definitions; `baseView 2 a` = binary view; `mainStatement_of_general` | drafted |
-| `KLGen.Digits` | base-`r` digits, `pack`/`unpack`, words over `Fin r` | drafted |
-| `KLGen.BlockRespecting` | `BlockRespecting a π` for `π : ScanRule r`, divisibility | drafted |
-| `KLGen.Bridge` | `KLRandom (r^a) (baseView r a X) ↔ BlockRespectingRandom a X`; easy direction | drafted |
-| `KLGen.Prefix`, `KLGen.QOpen` | prefixes, cylinders, averages, programs, bounded simulation, `MLTest r` | drafted |
-| `KLGen.MLBridge` | `MLRandom (r^a) (baseView r a X) ↔ MLRandom r X` | drafted |
-| `KLGen.AuditGeneral` | audit of the general definitions | drafted |
-| `KLGen.Selection` | computable increasing subsequence | drafted |
-| `KLGen.Splitting`, `BlockScheduler`, `BlockSplitting` | splitting over `r^c` letters | drafted |
-| `KLGen.ResidueConstruction` | `r`-ary Liu–Meng construction with residue confinement | **sorry** (port in progress) |
-| `KLGen.Main` | assembly: `generalStatement`, `milestoneStatement`, `mainStatement_of_generalStatement` | drafted |
+| `KLGen.Agreement` | General ↔ KLBase definitions; `baseView 2 a` = binary view; `mainStatement_of_general` | done |
+| `KLGen.Digits` | base-`r` digits, `pack`/`unpack`, words over `Fin r` | done |
+| `KLGen.BlockRespecting` | `BlockRespecting a π` for `π : ScanRule r`, divisibility | done |
+| `KLGen.Bridge` | `KLRandom (r^a) (baseView r a X) ↔ BlockRespectingRandom a X`; easy direction | done |
+| `KLGen.Prefix`, `KLGen.QOpen` | prefixes, cylinders, averages, programs, bounded simulation, `MLTest r` | done |
+| `KLGen.MLBridge` | `MLRandom (r^a) (baseView r a X) ↔ MLRandom r X` | done |
+| `KLGen.AuditGeneral` | audit of the general definitions | done |
+| `KLGen.Selection` | computable increasing subsequence | done |
+| `KLGen.Splitting`, `BlockScheduler`, `BlockSplitting` | splitting over `r^c` letters | done |
+| `KLGen.LM.*` (99 files) | `r`-ary Liu–Meng construction, constraints mod a prime `p ∣ r` | done |
+| `KLGen.ResiduePools`, `KLGen.ResidueDescription` | residue-confined pools and ML tests over `Fin r` | done |
+| `KLGen.ResidueConstruction` | `r`-ary Liu–Meng construction with residue confinement | done |
+| `KLGen.Main` | assembly: `generalStatement`, `milestoneStatement`, `mainStatement_of_generalStatement` | done |
+
+**Status (2026-12-05 14:24 UTC): complete. 0 sorries; `#print axioms` on `generalStatement`,
+`milestoneStatement`, `mainStatement_of_generalStatement`: `[propext, Classical.choice, Quot.sound]`.**
 
 ### The `r`-ary Liu–Meng construction (port of klr, ~24k lines)
 
@@ -63,7 +68,7 @@ Fix a prime `p ∣ r`; constraints are linear equations over `ZMod p` on the res
 generalStatement
 ├─ (⇐) klRandom_baseView_of_dvd ← klRandom_baseView_iff, BlockRespecting.of_dvd
 └─ (⇒) exists_separation_of_not_dvd
-   ├─ ResidueConstruction.exists_blockRespectingRandom_residues_not_mlRandom   [sorry]
+   ├─ ResidueConstruction.exists_blockRespectingRandom_residues_not_mlRandom   [proved]
    ├─ KLBase.sharesBlock_of_not_dvd (reused)
    ├─ Selection.not_mlRandom_of_comp
    ├─ BlockSplitting.not_blockRespectingRandom_of_halves
@@ -75,3 +80,10 @@ generalStatement
 * Black-box reduction to the binary construction: impossible for odd `p` (no uniform bit is a
   function of a uniform ternary digit; rejection sampling loses the constraint information).
   The `r`-ary construction is ported.
+
+* Pathwise support-wager bound (binary klr) does not transfer to `r` outcomes: the pathwise
+  budget controls realized squares `f(v)(X_q)²`, not `Σ_e f(v)(e)²`. Replaced by an
+  expectation bound under laws fair on pool reads; the stage choice gets fairness from the
+  prefix law because new pools lie above every old support (`StageChoice.fairOn_prefixLaw`).
+* Syndromes are words with entries `< p` (`SparseSearch.words p k`), minimized by exhaustive
+  search; measure bound `p^-rank ≤ 2^-rank` lets binary description programs be reused.
