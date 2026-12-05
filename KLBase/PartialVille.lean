@@ -21,7 +21,8 @@ not use the totalization theorem.
 
 namespace KLBase
 
-open MeasureTheory Klr Nat.Partrec
+open MeasureTheory Klr
+open Nat.Partrec (Code)
 open scoped ENNReal
 
 variable {q : ℕ}
@@ -111,7 +112,7 @@ theorem mem_transcript_iff (π : PartialScanRule q) (Y : ℕ → Fin q) (v : Lis
       obtain ⟨p, hp, hY⟩ := h v.length (by simp)
       refine ⟨v, ih.mpr h1, p, ?_, ?_⟩
       · rwa [List.take_append_of_le_length (le_refl _), List.take_length] at hp
-      · simp at hY
+      · rw [List.getElem_concat_length rfl] at hY
         rw [hY]
 
 /-- A partial scan reaches a fixed history with probability at most `q^-|v|`. -/
@@ -137,7 +138,7 @@ theorem uniformMeasure_reach_le [NeZero q] (π : PartialScanRule q) (v : List (F
         (fun Y : ℕ → Fin q => fun i : Fin v.length => Y (p i)) ⁻¹'
           {fun i : Fin v.length => v[i.val]} := by
       ext Y
-      simp only [Set.mem_setOf_eq, Set.mem_preimage, Set.mem_singleton_iff, funext_iff]
+      simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_singleton_iff, funext_iff]
       rw [mem_transcript_iff]
       constructor
       · intro h i
@@ -157,14 +158,14 @@ theorem uniformMeasure_reach_le [NeZero q] (π : PartialScanRule q) (v : List (F
     simp [digitMeasure_singleton]
   · have hempty : {Y : ℕ → Fin q | v ∈ π.transcript Y v.length} = ∅ := by
       ext Y
-      simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false]
+      simp only [Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
       intro h
-      push_neg at hdom
+      push Not at hdom
       obtain ⟨i, hi⟩ := hdom
       obtain ⟨p', hp', -⟩ := (mem_transcript_iff π Y v).mp h i.val i.isLt
       exact hi (Part.dom_iff_mem.mpr ⟨p', hp'⟩)
     rw [hempty, measure_empty]
-    exact zero_le _
+    exact zero_le
 
 /-! ### Ville's inequality for partial scans -/
 
@@ -186,16 +187,16 @@ theorem finiteHit_bound [NeZero q] (d : CapitalProcess q) (π : PartialScanRule 
   induction n generalizing v with
   | zero =>
     by_cases h : a < d.value v
-    · simp only [finiteHit, if_pos h]
+    · simp only [finiteHit, ite_eq_left h]
       gcongr
       exact π.uniformMeasure_reach_le v
     · simp [finiteHit, h]
   | succ n ih =>
     by_cases h : a < d.value v
-    · simp only [finiteHit, if_pos h]
+    · simp only [finiteHit, ite_eq_left h]
       gcongr
       exact π.uniformMeasure_reach_le v
-    · rw [finiteHit, if_neg h]
+    · rw [finiteHit, ite_eq_right h]
       calc ENNReal.ofReal a * uniformMeasure q (⋃ e : Fin q, finiteHit d π a (v ++ [e]) n)
           ≤ ENNReal.ofReal a * ∑ e : Fin q, uniformMeasure q (finiteHit d π a (v ++ [e]) n) := by
             gcongr
@@ -221,7 +222,7 @@ theorem finiteHit_subset_exceeds (d : CapitalProcess q) (π : PartialScanRule q)
     · intro Y hY
       have hv : v ∈ π.transcript Y v.length := by simpa [finiteHit, h] using hY
       exact ⟨v.length, v, hv, h⟩
-    · rw [finiteHit, if_neg h]
+    · rw [finiteHit, ite_eq_right h]
       exact Set.iUnion_subset fun e => ih _
 
 theorem mem_finiteHit_of_prefix (d : CapitalProcess q) (π : PartialScanRule q) (a : ℝ)
@@ -255,7 +256,7 @@ theorem mem_finiteHit_of_prefix (d : CapitalProcess q) (π : PartialScanRule q) 
         exact hb
       have hmem := ih (v ++ [Y i]) hb'
         ⟨j, by omega, w, by simpa [Nat.add_assoc, Nat.add_comm 1 j] using hw, h⟩
-      rw [finiteHit, if_neg ha]
+      rw [finiteHit, ite_eq_right ha]
       exact Set.mem_iUnion.mpr ⟨Y i, hmem⟩
 
 theorem finiteHit_mono (d : CapitalProcess q) (π : PartialScanRule q) (a : ℝ)
@@ -268,7 +269,7 @@ theorem finiteHit_mono (d : CapitalProcess q) (π : PartialScanRule q) (a : ℝ)
   | succ n ih =>
     by_cases h : a < d.value v
     · simp [finiteHit, h]
-    · rw [finiteHit, if_neg h, finiteHit, if_neg h]
+    · rw [finiteHit, ite_eq_right h, finiteHit, ite_eq_right h]
       exact Set.iUnion_mono fun e => ih _
 
 theorem exceeds_eq_iUnion_finiteHit (d : CapitalProcess q) (π : PartialScanRule q) (a : ℝ) :
@@ -463,14 +464,15 @@ theorem MLRandom.partialKLRandom [NeZero q] {Y : ℕ → Fin q} (hY : MLRandom q
   refine ⟨w, ⟨⟨u ++ [Y i], T⟩, ?_⟩, fun j hj => by simp [w]⟩
   simp only [accepts, Bool.and_eq_true]
   refine ⟨(reachesWithin_eq_true cq T _ w).mpr fun j hj => ?_, ?_⟩
-  · refine ⟨(tp ⟨j, hj⟩).2, queryAt_mono
-      ((Finset.le_sup (f := fun j => (tp j).1) (Finset.mem_univ ⟨j, hj⟩)).trans
-        (le_max_right _ _)) (htp ⟨j, hj⟩).1, ?_⟩
-    have hpN : (tp ⟨j, hj⟩).2 < N :=
-      Nat.lt_succ_of_le (Finset.le_sup (f := fun j => (tp j).2) (Finset.mem_univ ⟨j, hj⟩))
+  · let jj : Fin (u ++ [Y i]).length := ⟨j, hj⟩
+    refine ⟨(tp jj).2, queryAt_mono
+      ((Finset.le_sup (f := fun j => (tp j).1) (Finset.mem_univ jj)).trans
+        (le_max_right _ _)) (htp jj).1, ?_⟩
+    have hpN : (tp jj).2 < N :=
+      Nat.lt_succ_of_le (Finset.le_sup (f := fun j => (tp j).2) (Finset.mem_univ jj))
     rw [List.getElem?_eq_getElem (by simpa [w] using hpN), List.getElem?_eq_getElem hj]
     simp only [w, List.getElem_map, List.getElem_range]
-    exact congrArg some (htp ⟨j, hj⟩).2
+    exact congrArg some (htp jj).2
   · have hT : approxRun cr (u ++ [Y i]) 0 T = some x := approxRun_mono (le_max_left _ _) ht₀
     rw [hT]
     simp only [Option.map_some, Option.getD_some, Bool.not_eq_true', decide_eq_false_iff_not,

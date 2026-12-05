@@ -26,7 +26,7 @@ is at least half of that product, succeeds on `Y`.
 
 namespace KLBase.Totalize
 
-open Nat.Partrec
+open Nat.Partrec (Code)
 
 variable {q : ℕ}
 
@@ -55,13 +55,10 @@ noncomputable def ofDefined (s : PartialStrategy q) (Y : ℕ → Fin q)
     have hm := (Classical.choose_spec (h 0)).1
     simpa [PartialScanRule.transcript] using hm
   hist_succ n := by
-    have hm := (Classical.choose_spec (h (n + 1))).1
-    simp only [PartialScanRule.transcript] at hm
-    obtain ⟨v, hv, hw⟩ := Part.mem_bind_iff.mp hm
-    obtain ⟨i, hi, hiw⟩ := (Part.mem_map_iff _).mp hw
-    have hvn : v = Classical.choose (h n) := Part.mem_unique hv (Classical.choose_spec (h n)).1
-    subst hvn
-    rw [← hiw, Part.get_eq_of_mem hi]
+    apply Part.mem_unique (Classical.choose_spec (h (n + 1))).1
+    simp only [PartialScanRule.transcript]
+    exact Part.mem_bind_iff.mpr ⟨_, (Classical.choose_spec (h n)).1,
+      (Part.mem_map_iff _).mpr ⟨_, Part.get_mem _, rfl⟩⟩
   pos_mem n := Part.get_mem _
   bet_dom n := (Classical.choose_spec (h n)).2.2
   hist_mem n := (Classical.choose_spec (h n)).1
@@ -200,7 +197,8 @@ theorem ratio_le_gain (hcr : ApproxCode s cr) (hq : 0 < q) {v : List (Fin q)} {t
     have hl : (lower cr v t d : ℝ) =
         max (((x : ℝ) + 1) / 2 - (1 / 2 : ℝ) ^ precision v) 0 := by
       simp only [lower, hx, Option.getD_some]
-      norm_cast
+      push_cast
+      ring
     rw [hl]
     have hsh := SourceRun.half_le_shifted s (v ++ [d])
     unfold SourceRun.shifted at hsh ⊢
@@ -306,7 +304,7 @@ theorem lookup_pos_eq_none (r : SourceRun s Y) {st : State q} (hg : Good r side 
 
 /-- One step of a scheduler run at a ready state: the simulated history advances by the
 true digit, and the capital factor is the bet on an active position. -/
-theorem advance_ready (hcq : QueryCode s cq) (r : SourceRun s Y) {st : State q}
+theorem advance_ready (r : SourceRun s Y) {st : State q}
     (hg : Good r side st) {k : ℕ} (hk : st.1.length = k)
     (hready : readyAt cq cr st.1 st.2.2 = some (r.pos k)) :
     (advance cq cr side st (Y (query cq cr side st))).1 = r.hist (k + 1) ∧
@@ -326,7 +324,7 @@ theorem advance_ready (hcq : QueryCode s cq) (r : SourceRun s Y) {st : State q}
       intro hside
       rw [lookup_pos_eq_none r hg hk hside] at hl
       simp at hl
-    rw [factor_of_lookup_some cq cr side hready hl, if_neg hinactive]
+    rw [factor_of_lookup_some cq cr side hready hl, ite_eq_right hinactive]
     refine ⟨?_, rfl⟩
     simp only [Option.getD_some]
     rw [hst, r.hist_succ, hd]
@@ -364,7 +362,7 @@ theorem good_advance (hcq : QueryCode s cq) (r : SourceRun s Y) {st : State q}
     rw [hg.stage] at hready2
     have hp : p = r.pos st.1.length := pos_eq_of_readyAt hcq r hready2
     subst hp
-    obtain ⟨hsim, -⟩ := advance_ready (cr := cr) hcq r hg rfl hready
+    obtain ⟨hsim, -⟩ := advance_ready (cr := cr) r hg rfl hready
     have hlen : (advance cq cr side st (Y (query cq cr side st))).1.length =
         st.1.length + 1 := by
       rw [hsim, r.length_hist]
@@ -424,7 +422,7 @@ theorem completes (hcq : QueryCode s cq) (r : SourceRun s Y) (k : ℕ) :
         some (r.pos k) := by
       rw [hm]
       simpa using hready
-    obtain ⟨hsim, hfac⟩ := advance_ready hcq r hg hk hready'
+    obtain ⟨hsim, hfac⟩ := advance_ready r hg hk hready'
     refine ⟨m + 1, (run cq cr side Y m).2.2, by omega, by simpa [hm] using hready', ?_, ?_⟩
     · rw [run_succ]
       exact hsim
@@ -461,7 +459,7 @@ theorem completes (hcq : QueryCode s cq) (r : SourceRun s Y) (k : ℕ) :
           some (r.pos k) := by
         rw [hm]
         exact hp
-      obtain ⟨hsim, hfac⟩ := advance_ready hcq r hg hk hready'
+      obtain ⟨hsim, hfac⟩ := advance_ready r hg hk hready'
       refine ⟨m + 1, (run cq cr side Y m).2.2, by omega, hp, ?_, ?_⟩
       · rw [run_succ]
         exact hsim
@@ -509,8 +507,6 @@ theorem reaches (hcq : QueryCode s cq) (hcr : ApproxCode s cr) (hq : 0 < q)
     have hxpos : 0 < x := by positivity
     have hP := r.parityProd_nonneg side k
     rw [hx2] at hcap
-    have hk2 : (1 / 2 : ℝ) ^ (k + 1 + 1) = x := by rw [hx]
-    rw [hk2]
     by_cases hside : (r.pos k).bodd = side
     · simp only [hside, ite_true]
       have hgain := ratio_le_gain hcr hq (readyAt_eq_some_iff.mp ht).2 (Y (r.pos k))

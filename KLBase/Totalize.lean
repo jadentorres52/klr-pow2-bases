@@ -36,7 +36,8 @@ capital is fair and computable. The simulation argument is in
 
 namespace KLBase.Totalize
 
-open Klr.RationalComputability Nat.Partrec
+open Klr.RationalComputability
+open Nat.Partrec (Code)
 
 variable {q : ℕ}
 
@@ -83,10 +84,9 @@ theorem mem_of_lookup_eq_some {p : ℕ} {d : Fin q} {xs : Cache q}
   | cons x xs ih =>
     rcases x with ⟨i, e⟩
     by_cases hp : p = i
-    · simp [hp] at h
-      subst i
-      subst h
-      simp
+    · simp only [lookup_cons, hp, ite_true, Option.some.injEq] at h
+      rw [hp, ← h]
+      exact List.mem_cons_self
     · simp only [lookup_cons, hp, ite_false] at h
       exact List.mem_cons_of_mem _ (ih h)
 
@@ -185,7 +185,7 @@ theorem sum_gain (cr : Code) (v : List (Fin q)) (t : ℕ) :
     ∑ e : Fin q, gain cr v t e = q := by
   by_cases h : lowerSum cr v t = 0
   · simp [gain, h]
-  · simp only [gain, h, if_false]
+  · simp only [gain, h, ite_false]
     rw [← Finset.sum_div, ← Finset.mul_sum, sum_lower, mul_div_assoc, div_self h, mul_one]
 
 /-! ### The scheduler -/
@@ -292,17 +292,15 @@ theorem factor_nonneg (cq cr : Code) (side : Bool) (s : State q) (e : Fin q) :
 
 theorem sum_factor (cq cr : Code) (side : Bool) (s : State q) :
     ∑ e : Fin q, factor cq cr side s e = q := by
-  unfold factor
-  cases readyAt cq cr s.1 s.2.2 with
-  | none => simp
-  | some p =>
-    cases lookup p s.2.1 with
-    | none =>
+  rcases h : readyAt cq cr s.1 s.2.2 with _ | p
+  · simp [factor_of_readyAt_none cq cr side h]
+  · rcases hl : lookup p s.2.1 with _ | d
+    · simp only [factor_of_lookup_none cq cr side h hl]
       by_cases hb : p.bodd = side
       · simp only [hb, ite_true]
         exact sum_gain _ _ _
       · simp [hb]
-    | some _ => simp
+    · simp [factor_of_lookup_some cq cr side h hl]
 
 @[simp] theorem advance_cache (cq cr : Code) (side : Bool) (s : State q) (e : Fin q) :
     (advance cq cr side s e).2.1 = (query cq cr side s, e) :: s.2.1 := by
@@ -522,9 +520,11 @@ theorem primrec_factor (cq cr : Code) (side : Bool) :
   have hplan : Primrec (fun p : State q × Fin q => readyAt cq cr p.1.1 p.1.2.2) :=
     (primrec_readyAt cq cr).comp
       ((Primrec.fst.comp Primrec.fst).pair (Primrec.snd.comp (Primrec.snd.comp Primrec.fst)))
-  have hgain : Primrec (fun p : State q × Fin q => gain cr p.1.1 p.1.2.2 p.2) :=
-    (primrec_gain cr).comp (((Primrec.fst.comp Primrec.fst).pair
-      (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))).pair Primrec.snd)
+  have hgain : Primrec (fun p : State q × Fin q => gain cr p.1.1 p.1.2.2 p.2) := by
+    have h := (primrec_gain (q := q) cr).comp (((Primrec.fst.comp Primrec.fst).pair
+      (Primrec.snd.comp (Primrec.snd.comp Primrec.fst))).pair
+      (Primrec.snd : Primrec (fun p : State q × Fin q => p.2)))
+    exact h
   have hbet : Primrec (fun p : (State q × Fin q) × ℕ =>
       if p.2.bodd = side then gain cr p.1.1.1 p.1.1.2.2 p.1.2 else 1) :=
     Primrec.ite (Primrec.eq.comp (Primrec.nat_bodd.comp Primrec.snd) (Primrec.const side))

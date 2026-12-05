@@ -16,7 +16,7 @@ functions themselves.
 
 namespace KLBase.Totalize
 
-open Nat.Partrec
+open Nat.Partrec (Code)
 
 variable {q : ℕ}
 
@@ -91,8 +91,7 @@ theorem approxRun_complete (hcr : ApproxCode s cr) {v : List (Fin q)} {n : ℕ} 
   obtain ⟨t, ht⟩ := Code.evaln_complete.mp hmem
   refine ⟨t, ?_⟩
   simp only [approxRun]
-  rw [Option.mem_def.mp ht]
-  simp [decodeRat_encode]
+  rw [Option.mem_def.mp ht, Option.map_some, decodeRat_encode]
 
 theorem approxRun_mono {v : List (Fin q)} {n t t' : ℕ} {x : ℚ} (htt : t ≤ t')
     (h : approxRun cr v n t = some x) : approxRun cr v n t' = some x := by
@@ -126,8 +125,7 @@ theorem approxAt_complete (hcr : ApproxCode s cr) {v : List (Fin q)} {d : Fin q}
   obtain ⟨t, ht⟩ := Code.evaln_complete.mp hmem
   refine ⟨t, x, ?_⟩
   simp only [approxAt]
-  rw [Option.mem_def.mp ht]
-  simp [decodeRat_encode]
+  rw [Option.mem_def.mp ht, Option.map_some, decodeRat_encode]
 
 theorem approxAt_mono {v : List (Fin q)} {t t' : ℕ} {d : Fin q} {x : ℚ} (htt : t ≤ t')
     (h : approxAt cr v t d = some x) : approxAt cr v t' d = some x := by
@@ -147,7 +145,7 @@ theorem readyAt_eq_some_iff {v : List (Fin q)} {t p : ℕ} :
       exact Option.isSome_iff_exists.mp hd
     · simp at h
   · rintro ⟨hq, hd⟩
-    rw [if_pos (List.all_eq_true.mpr fun d _ => Option.isSome_iff_exists.mpr (hd d)), hq]
+    rw [ite_eq_left (List.all_eq_true.mpr fun d _ => Option.isSome_iff_exists.mpr (hd d)), hq]
 
 theorem readyAt_mono {v : List (Fin q)} {t t' p : ℕ} (htt : t ≤ t')
     (h : readyAt cq cr v t = some p) : readyAt cq cr v t' = some p := by

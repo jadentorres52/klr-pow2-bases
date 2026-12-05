@@ -15,9 +15,9 @@ public import KLBase.PartialVille
 * Martin-Löf random sequences are KL random against partial strategies, over every
   nonempty alphabet (`MLRandom.partialKLRandom`, proved directly in
   `KLBase.PartialVille`, without the totalization theorem).
-* A genuinely partial strategy exists that succeeds on some sequence while it is
-  undefined on other histories, so the partial class is strictly larger as a class of
-  strategies (`exists_partialStrategy_not_total`).
+* For computable `Y` over at least two letters, a partial strategy whose scan rule
+  diverges on some history (so it is not the partial version of a total strategy)
+  succeeds on `Y` (`exists_partialStrategy_not_total`).
 -/
 
 @[expose] public section
@@ -52,8 +52,8 @@ noncomputable def Strategy.toPartial (s : Strategy q) : PartialStrategy q where
   scan := s.scan.toPartial
   capital := s.capital
   approx v n := Part.some (Classical.choose s.computable_capital v n)
-  partrec_approx := (Classical.choose_spec s.computable_capital).1.of_eq fun p => by
-    simp [Part.map_some]
+  partrec_approx := (Classical.choose_spec s.computable_capital).1.partrec.of_eq fun _ =>
+    (Part.map_some _ _).symm
   approx_le v n x hx := by
     rw [Part.mem_some_iff] at hx
     subst hx
@@ -110,9 +110,9 @@ theorem computable_predictQuery {Y : ℕ → Fin q} (hY : Computable Y) :
     (Computable.const none)).of_eq fun v => by
       unfold predictQuery
       by_cases h : v = (List.range v.length).map Y
-      · rw [if_pos h, decide_eq_true h]
+      · rw [ite_eq_left h, decide_eq_true h]
         rfl
-      · rw [if_neg h, decide_eq_false h]
+      · rw [ite_eq_right h, decide_eq_false h]
         rfl
 
 /-- The partial scan rule that follows `Y` and diverges off it. -/
@@ -142,7 +142,7 @@ theorem predictScan_transcript {Y : ℕ → Fin q} (hY : Computable Y) (n : ℕ)
     have hq : (predictScan hY).query ((List.range n).map Y) = Part.some n := by
       change ((predictQuery Y ((List.range n).map Y) : Option ℕ) : Part ℕ) = _
       unfold predictQuery
-      rw [if_pos (by simp)]
+      rw [ite_eq_left (by simp)]
       simp
     rw [hq, Part.map_some]
     simp [List.range_succ]
@@ -165,8 +165,8 @@ theorem exists_partialStrategy_not_total (hq : 2 ≤ q) {Y : ℕ → Fin q} (hY 
       capital := d
       approx := fun v _ => Part.some (predictValue Y v)
       partrec_approx := (Klr.RationalComputability.primrec_rat_numDen.to_comp.comp
-          ((computable_predictValue hY).comp Computable.fst)).of_eq fun p => by
-        simp [Part.map_some]
+          ((computable_predictValue hY).comp Computable.fst)).partrec.of_eq fun _ =>
+        (Part.map_some _ _).symm
       approx_le := fun v n x hx => by
         rw [Part.mem_some_iff] at hx
         subst hx
@@ -176,7 +176,7 @@ theorem exists_partialStrategy_not_total (hq : 2 ≤ q) {Y : ℕ → Fin q} (hY 
     exact Part.mem_some _
   · change (((predictQuery Y ((List.range n).map Y) : Option ℕ) : Part ℕ)).Dom
     unfold predictQuery
-    rw [if_pos (by simp)]
+    rw [ite_eq_left (by simp)]
     trivial
   · obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt bound (show (1 : ℝ) < q by exact_mod_cast hq)
     refine ⟨n, (List.range n).map Y, by rw [predictScan_transcript hY n]; exact Part.mem_some _,
@@ -184,7 +184,7 @@ theorem exists_partialStrategy_not_total (hq : 2 ≤ q) {Y : ℕ → Fin q} (hY 
     change bound < (predictValue Y ((List.range n).map Y) : ℝ)
     have hp : predictValue Y ((List.range n).map Y) = (q : ℚ) ^ n := by
       unfold predictValue
-      rw [if_pos (by simp)]
+      rw [ite_eq_left (by simp)]
       simp
     rw [hp]
     exact_mod_cast hn
@@ -199,7 +199,7 @@ theorem exists_partialStrategy_not_total (hq : 2 ≤ q) {Y : ℕ → Fin q} (hY 
     refine ⟨[e], ?_⟩
     change ¬(((predictQuery Y [e] : Option ℕ) : Part ℕ)).Dom
     unfold predictQuery
-    rw [if_neg (by simpa using he)]
+    rw [ite_eq_right (by simpa using he)]
     exact fun h => h
 
 end KLBase
