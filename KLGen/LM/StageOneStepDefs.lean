@@ -54,11 +54,11 @@ structure Result (old : ℕ → (AffineBlock 𝔯 𝔭)) (n : ℕ) (rules : List
   horizon : ℕ
   code : AffineCode.Data
   program : List (Fin 𝔯)
-  valid : AffineCode.valid code = true
+  valid : AffineCode.valid 𝔭 code = true
   runs : code ∈ AffineDescription.run program
   code_rank : AffineCode.rank code = r
   block_rank : block.rank = r
-  event_eq : AffineCode.event code = block.event
+  event_eq : AffineCode.event 𝔯 𝔭 code = block.event
   budget : 2 * program.length + level + 1 ≤ r
   support_subset : block.support ⊆ G.toFinset
   represented : ∃ d : FiniteStageData.BlockData, FiniteStageData.valid d = true ∧

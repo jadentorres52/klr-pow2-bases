@@ -70,8 +70,8 @@ theorem exists_sequence (s : ℕ → (Strategy 𝔯)) :
       (∀ i, StageEstimates B (s i).normalize.scan
         (s i).wager V (H i) i) ∧
       ∀ n : ℕ, ∃ (p : List (Fin 𝔯)) (c : AffineCode.Data),
-        c ∈ AffineDescription.run p ∧ AffineCode.valid c = true ∧
-          2 * p.length + n + 1 ≤ AffineCode.rank c ∧ AffineCode.event c = (B n).event := by
+        c ∈ AffineDescription.run p ∧ AffineCode.valid 𝔭 c = true ∧
+          2 * p.length + n + 1 ≤ AffineCode.rank c ∧ AffineCode.event 𝔯 𝔭 c = (B n).event := by
   obtain ⟨H, hH, hstep⟩ := exists_fixed_partitions_steps s
   obtain ⟨B, V, hdis, hest, hprogram⟩ := StageRecursion.exists_sequence s H hstep hH
   exact ⟨H, B, V, hH, hdis, hest, hprogram⟩

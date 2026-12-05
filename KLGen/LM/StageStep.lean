@@ -46,8 +46,8 @@ structure Step (s : ℕ → (Strategy 𝔯)) (H : ℕ → Set (ℕ → Fin 𝔯)
       ((s i).normalize.scan.observationMap ⁻¹' (H i)ᶜ ∩
         LateDropBound.hasDrop C (s i).normalize.scan) ≤ ENNReal.ofReal (error : ℝ)
   description : ∃ (p : List (Fin 𝔯)) (c : AffineCode.Data),
-    c ∈ AffineDescription.run p ∧ AffineCode.valid c = true ∧
+    c ∈ AffineDescription.run p ∧ AffineCode.valid 𝔭 c = true ∧
       AffineCode.rank c = C.rank ∧
-      2 * p.length + n + 1 ≤ AffineCode.rank c ∧ AffineCode.event c = C.event
+      2 * p.length + n + 1 ≤ AffineCode.rank c ∧ AffineCode.event 𝔯 𝔭 c = C.event
 
 end KLGen.StageRecursion

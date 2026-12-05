@@ -27,7 +27,7 @@ theorem partialSum_map_normalize (rules : List (Strategy 𝔯))
     (cs : List AffineCode.Data) (G : List ℕ) (hG : G.Nodup) {m r : ℕ}
     (a : Entry) (ha : GoodEntry 𝔭 G.length m r a) (y : Fin r → ZMod 𝔭) (V : ℕ) :
     (StageRankProbability.partialSum (rules.map (fun s => s.normalize.scan)) cs G a.2 V : ℝ) =
-      StageRankLimit.partialMass (StageFiniteProbability.law cs)
+      StageRankLimit.partialMass (StageFiniteProbability.law 𝔯 𝔭 cs)
         (block G.get hG.injective_get a ha y)
         (fun i : Fin rules.length => (rules.get i).normalize.scan) V := by
   have hsum : StageRankProbability.partialSum (rules.map (fun s => s.normalize.scan))
@@ -47,7 +47,7 @@ theorem dropSum_map_normalize (rules : List (Strategy 𝔯))
     (cs : List AffineCode.Data) (G : List ℕ) (hG : G.Nodup) {m r : ℕ}
     (a : Entry) (ha : GoodEntry 𝔭 G.length m r a) (y : Fin r → ZMod 𝔭) (V : ℕ) :
     (StageRankProbability.dropSum (rules.map (fun s => s.normalize.scan)) cs G a.2 V : ℝ) =
-      StageRankLimit.dropMass (StageFiniteProbability.law cs)
+      StageRankLimit.dropMass (StageFiniteProbability.law 𝔯 𝔭 cs)
         (block G.get hG.injective_get a ha y)
         (fun i : Fin rules.length => (rules.get i).normalize.scan) V := by
   have hsum : StageRankProbability.dropSum (rules.map (fun s => s.normalize.scan))
@@ -70,7 +70,7 @@ theorem exists_computed_horizon
     (hold : Pairwise (fun i j => Disjoint (old i).support (old j).support))
     (n : ℕ) (rules : List (Strategy 𝔯)) (H : Fin rules.length → Set (ℕ → Fin 𝔯))
     (cs : List AffineCode.Data)
-    (hcs : StageFiniteProbability.law cs = PrefixStage.law old n)
+    (hcs : StageFiniteProbability.law 𝔯 𝔭 cs = PrefixStage.law old n)
     (G : List ℕ) (hG : G.Nodup) {m r : ℕ}
     (a : Entry) (ha : GoodEntry 𝔭 G.length m r a)
     {error : ℚ} (herror : 0 < error)

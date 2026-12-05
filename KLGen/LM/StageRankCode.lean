@@ -16,16 +16,17 @@ block on that list. No limiting query information is used by these tests.
 
 namespace KLGen.StageRankCode
 
-open SparseSearch SparseListSearch Klr.SparseListCode AffineCode Klr.EffectiveScan FiniteMeasure KLBase
+open SparseSearch SparseListSearch Klr.SparseListCode AffineCode Klr.EffectiveScan KLBase
 
 variable {𝔯 𝔭 : ℕ} [NeZero 𝔯] [Fact (1 < 𝔯)] [Fact 𝔭.Prime] [Fact (𝔭 ∣ 𝔯)]
 
 /-- The concrete Boolean unread-pool mask after the supplied finite transcript. -/
-def unreadMask (π : (ScanRule 𝔯)) (G : List ℕ) (v : List (Fin 𝔯)) : List (Fin 𝔯) :=
-  tabulate (fun j => !PoolAdvice.readsBefore [π] 0 (G.getD j 0) v.length v) G.length
+def unreadMask (π : (ScanRule 𝔯)) (G : List ℕ) (v : List (Fin 𝔯)) : List Bool :=
+  Klr.SparseSearch.tabulate (fun j => !PoolAdvice.readsBefore [π] 0 (G.getD j 0) v.length v)
+    G.length
 
 @[simp] theorem length_unreadMask (π : (ScanRule 𝔯)) (G : List ℕ) (v : List (Fin 𝔯)) :
-    (unreadMask π G v).length = G.length := by simp [unreadMask, tabulate]
+    (unreadMask π G v).length = G.length := by simp [unreadMask, Klr.SparseSearch.tabulate]
 
 theorem computable_unreadMask (π : (ScanRule 𝔯)) :
     Computable (fun p : List ℕ × List (Fin 𝔯) => unreadMask π p.1 p.2) := by
@@ -37,7 +38,7 @@ theorem computable_unreadMask (π : (ScanRule 𝔯)) :
   have hread := PoolAdvice.computable_readsBefore [π] (Computable.const 0) ha
     (Computable.list_length.comp hv) hv
   have hbit := Primrec.not.to_comp.comp hread
-  have htab := (computable_tabulate (f := fun p : List ℕ × List (Fin 𝔯) => fun j =>
+  have htab := (Klr.SparseSearch.computable_tabulate (f := fun p : List ℕ × List (Fin 𝔯) => fun j =>
     !PoolAdvice.readsBefore [π] 0 (p.1.getD j 0) p.2.length p.2) hbit.to₂).comp
       (Computable.id.pair (Computable.list_length.comp Computable.fst))
   exact htab
@@ -59,7 +60,7 @@ theorem unreadMask_eq_mask (π : (ScanRule 𝔯)) (G : List ℕ) (v : List (Fin 
   intro j hj hk
   have hjG : j < G.length := by simpa using hj
   rw [← List.getD_eq_getElem _ false hj, ← List.getD_eq_getElem _ false hk]
-  rw [unreadMask, getD_tabulate _ hjG]
+  rw [unreadMask, Klr.SparseSearch.getD_tabulate _ hjG]
   rw [getD_mask _ (⟨j, hjG⟩ : Fin G.length)]
   apply Bool.eq_iff_iff.mpr
   rw [Bool.not_eq_true_eq_eq_false, Bool.eq_false_iff, decide_eq_true_eq,
@@ -68,97 +69,105 @@ theorem unreadMask_eq_mask (π : (ScanRule 𝔯)) (G : List ℕ) (v : List (Fin 
   rw [hget]
   exact not_congr (readsBefore_iff_mem_queriedPositions π (G.get ⟨j, hjG⟩) v)
 
-/-- A finite Boolean zero test for every entry of the coded rectangle. -/
+variable (𝔭) in
+/-- A finite zero test (modulo `𝔭`) for every entry of the coded rectangle. -/
 def zeroMatrix (c : Data) : Bool :=
-  boundedAll (fun i => boundedAll (fun j => !entry (rows c) i j) (width c)) (rank c)
+  boundedAll (fun i => boundedAll (fun j => decide (entry (rows c) i j % 𝔭 = 0)) (width c))
+    (rank c)
 
-theorem computable_zeroMatrix : Computable zeroMatrix := by
+theorem computable_zeroMatrix : Computable (zeroMatrix 𝔭) := by
   have hc : Computable (fun p : (Data × ℕ) × ℕ => p.1.1) :=
     Computable.fst.comp Computable.fst
   have hi : Computable (fun p : (Data × ℕ) × ℕ => p.1.2) :=
     Computable.snd.comp Computable.fst
   have he := computable_entry.comp ((computable_rows.comp hc).pair (hi.pair Computable.snd))
+  have hz := Primrec.eq.decide.to_comp.comp (Primrec.nat_mod.to_comp.comp he (Computable.const 𝔭))
+    (Computable.const 0)
   have hb := (computable_boundedAll
-    (p := fun p : Data × ℕ => fun j => !entry (rows p.1) p.2 j)
-    (Primrec.not.to_comp.comp he).to₂).comp
+    (p := fun p : Data × ℕ => fun j => decide (entry (rows p.1) p.2 j % 𝔭 = 0))
+    hz.to₂).comp
       (Computable.id.pair (computable_width.comp Computable.fst))
   have hall := (computable_boundedAll
-    (p := fun c : Data => fun i => boundedAll (fun j => !entry (rows c) i j) (width c))
+    (p := fun c : Data => fun i =>
+      boundedAll (fun j => decide (entry (rows c) i j % 𝔭 = 0)) (width c))
     hb.to₂).comp (Computable.id.pair computable_rank)
   exact hall
 
-theorem zeroMatrix_eq_true (c : Data) : zeroMatrix c = true ↔ matrix c = 0 := by
+theorem zeroMatrix_eq_true (c : Data) : zeroMatrix 𝔭 c = true ↔ matrix 𝔭 c = 0 := by
   rw [zeroMatrix, boundedAll_eq_true]
   constructor
   · intro h
     ext i j
     have hz := (boundedAll_eq_true _ _).mp (h i.val i.isLt) j.val j.isLt
-    have he : entry (rows c) i.val j.val = false := by simpa using hz
-    change boolEquivF2 (entry (rows c) i.val j.val) = (0 : ZMod 𝔭)
-    rw [he]
-    rfl
+    have he : entry (rows c) i.val j.val % 𝔭 = 0 := of_decide_eq_true hz
+    change ((entry (rows c) i.val j.val : ℕ) : ZMod 𝔭) = 0
+    exact (ZMod.natCast_eq_zero_iff _ _).mpr (Nat.dvd_of_mod_eq_zero he)
   · intro h i hi
     rw [boundedAll_eq_true]
     intro j hj
     have hz := congrFun (congrFun h (⟨i, hi⟩ : Fin (rank c))) (⟨j, hj⟩ : Fin (width c))
-    have he : entry (rows c) i j = false := boolEquivF2.injective hz
-    simp only [he, Bool.not_false]
+    apply decide_eq_true
+    exact Nat.mod_eq_zero_of_dvd ((ZMod.natCast_eq_zero_iff _ _).mp hz)
 
+variable (𝔭) in
 /-- Check whether full unread row rank remains. -/
 def fullRankTest (π : (ScanRule 𝔯)) (G : List ℕ) (c : Data) (v : List (Fin 𝔯)) : Bool :=
   maskedFullRank 𝔭 c (unreadMask π G v)
 
+variable (𝔭) in
 /-- Check whether unread row rank is zero. -/
 def zeroRankTest (π : (ScanRule 𝔯)) (G : List ℕ) (c : Data) (v : List (Fin 𝔯)) : Bool :=
-  zeroMatrix (maskCode c (unreadMask π G v))
+  zeroMatrix 𝔭 (maskCode c (unreadMask π G v))
 
 theorem computable_fullRankTest (π : (ScanRule 𝔯)) {α : Type*} [Primcodable α]
     {G : α → List ℕ} {c : α → Data} {v : α → List (Fin 𝔯)}
     (hG : Computable G) (hc : Computable c) (hv : Computable v) :
-    Computable (fun p => fullRankTest π (G p) (c p) (v p)) :=
-  computable_maskedFullRank.comp hc ((computable_unreadMask π).comp (hG.pair hv))
+    Computable (fun p => fullRankTest 𝔭 π (G p) (c p) (v p)) :=
+  (computable_maskedFullRank (𝔭 := 𝔭)).comp hc ((computable_unreadMask π).comp (hG.pair hv))
 
 theorem computable_zeroRankTest (π : (ScanRule 𝔯)) {α : Type*} [Primcodable α]
     {G : α → List ℕ} {c : α → Data} {v : α → List (Fin 𝔯)}
     (hG : Computable G) (hc : Computable c) (hv : Computable v) :
-    Computable (fun p => zeroRankTest π (G p) (c p) (v p)) :=
-  computable_zeroMatrix.comp
+    Computable (fun p => zeroRankTest 𝔭 π (G p) (c p) (v p)) :=
+  (computable_zeroMatrix (𝔭 := 𝔭)).comp
     (computable_maskCode.comp hc ((computable_unreadMask π).comp (hG.pair hv)))
 
 theorem fullRankTest_eq_true (π : (ScanRule 𝔯)) (G : List ℕ) (hG : G.Nodup)
     {m r : ℕ} (a : Entry) (ha : GoodEntry 𝔭 G.length m r a)
     (y : Fin r → ZMod 𝔭) (v : List (Fin 𝔯)) :
-    fullRankTest π G a.2 v = true ↔
-      (StageCandidate.block G.get hG.injective_get a ha y).UnreadFullRank π v := by
+    fullRankTest 𝔭 π G a.2 v = true ↔
+      (StageCandidate.block (𝔯 := 𝔯) G.get hG.injective_get a ha y).UnreadFullRank π v := by
   rw [fullRankTest, unreadMask_eq_mask]
   exact (StageRank.unreadFullRank_iff_maskedFullRank _ _ _ _ _ _ _).symm
 
 theorem zeroRankTest_eq_true (π : (ScanRule 𝔯)) (G : List ℕ) (hG : G.Nodup)
     {m r : ℕ} (a : Entry) (ha : GoodEntry 𝔭 G.length m r a)
     (y : Fin r → ZMod 𝔭) (v : List (Fin 𝔯)) :
-    zeroRankTest π G a.2 v = true ↔
-      (StageCandidate.block G.get hG.injective_get a ha y).remainingRank π v = 0 := by
+    zeroRankTest 𝔭 π G a.2 v = true ↔
+      (StageCandidate.block (𝔯 := 𝔯) G.get hG.injective_get a ha y).remainingRank π v = 0 := by
   rw [zeroRankTest, zeroMatrix_eq_true, unreadMask_eq_mask]
   exact (StageRank.remainingRank_eq_zero_iff_masked_matrix_eq_zero _ _ _ _ _ _ _).symm
 
+variable (𝔭) in
 /-- A rank drop has already occurred precisely when full unread rank is lost. -/
 def dropTest (π : (ScanRule 𝔯)) (G : List ℕ) (c : Data) (v : List (Fin 𝔯)) : Bool :=
-  !fullRankTest π G c v
+  !fullRankTest 𝔭 π G c v
 
+variable (𝔭) in
 /-- Strictly partial unread rank is positive and below full rank. -/
 def partialTest (π : (ScanRule 𝔯)) (G : List ℕ) (c : Data) (v : List (Fin 𝔯)) : Bool :=
-  !zeroRankTest π G c v && !fullRankTest π G c v
+  !zeroRankTest 𝔭 π G c v && !fullRankTest 𝔭 π G c v
 
 theorem computable_dropTest (π : (ScanRule 𝔯)) {α : Type*} [Primcodable α]
     {G : α → List ℕ} {c : α → Data} {v : α → List (Fin 𝔯)}
     (hG : Computable G) (hc : Computable c) (hv : Computable v) :
-    Computable (fun p => dropTest π (G p) (c p) (v p)) :=
+    Computable (fun p => dropTest 𝔭 π (G p) (c p) (v p)) :=
   Primrec.not.to_comp.comp (computable_fullRankTest π hG hc hv)
 
 theorem computable_partialTest (π : (ScanRule 𝔯)) {α : Type*} [Primcodable α]
     {G : α → List ℕ} {c : α → Data} {v : α → List (Fin 𝔯)}
     (hG : Computable G) (hc : Computable c) (hv : Computable v) :
-    Computable (fun p => partialTest π (G p) (c p) (v p)) :=
+    Computable (fun p => partialTest 𝔭 π (G p) (c p) (v p)) :=
   Primrec.and.to_comp.comp
     (Primrec.not.to_comp.comp (computable_zeroRankTest π hG hc hv))
     (Primrec.not.to_comp.comp (computable_fullRankTest π hG hc hv))
@@ -166,10 +175,10 @@ theorem computable_partialTest (π : (ScanRule 𝔯)) {α : Type*} [Primcodable 
 theorem dropTest_eq_true (π : (ScanRule 𝔯)) (G : List ℕ) (hG : G.Nodup)
     {m r : ℕ} (a : Entry) (ha : GoodEntry 𝔭 G.length m r a)
     (y : Fin r → ZMod 𝔭) (v : List (Fin 𝔯)) :
-    dropTest π G a.2 v = true ↔
-      (StageCandidate.block G.get hG.injective_get a ha y).remainingRank π v < r := by
+    dropTest 𝔭 π G a.2 v = true ↔
+      (StageCandidate.block (𝔯 := 𝔯) G.get hG.injective_get a ha y).remainingRank π v < r := by
   rw [dropTest, Bool.not_eq_true_eq_eq_false, Bool.eq_false_iff]
-  let B := StageCandidate.block G.get hG.injective_get a ha y
+  let B := StageCandidate.block (𝔯 := 𝔯) G.get hG.injective_get a ha y
   have h := (fullRankTest_eq_true π G hG a ha y v).trans
     (B.unreadFullRank_iff_remainingRank π v)
   apply (not_congr h).trans
@@ -180,10 +189,10 @@ theorem dropTest_eq_true (π : (ScanRule 𝔯)) (G : List ℕ) (hG : G.Nodup)
 theorem partialTest_eq_true (π : (ScanRule 𝔯)) (G : List ℕ) (hG : G.Nodup)
     {m r : ℕ} (a : Entry) (ha : GoodEntry 𝔭 G.length m r a)
     (y : Fin r → ZMod 𝔭) (v : List (Fin 𝔯)) :
-    partialTest π G a.2 v = true ↔
-      0 < (StageCandidate.block G.get hG.injective_get a ha y).remainingRank π v ∧
-        (StageCandidate.block G.get hG.injective_get a ha y).remainingRank π v < r := by
-  change (!zeroRankTest π G a.2 v && dropTest π G a.2 v) = true ↔ _
+    partialTest 𝔭 π G a.2 v = true ↔
+      0 < (StageCandidate.block (𝔯 := 𝔯) G.get hG.injective_get a ha y).remainingRank π v ∧
+        (StageCandidate.block (𝔯 := 𝔯) G.get hG.injective_get a ha y).remainingRank π v < r := by
+  change (!zeroRankTest 𝔭 π G a.2 v && dropTest 𝔭 π G a.2 v) = true ↔ _
   rw [Bool.and_eq_true, dropTest_eq_true π G hG a ha y v,
     Bool.not_eq_true_eq_eq_false, Bool.eq_false_iff]
   apply and_congr _ Iff.rfl

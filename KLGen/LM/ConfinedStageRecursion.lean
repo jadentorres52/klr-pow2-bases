@@ -179,10 +179,10 @@ theorem stageEstimates (hH : ∀ i, MeasurableSet (H i)) (i : ℕ) :
 
 /-- Stage `n` supplies the exact short affine program required at test level `n`. -/
 theorem description (n : ℕ) : ∃ (p : List (Fin 𝔯)) (c : AffineCode.Data),
-    c ∈ AffineDescription.run p ∧ AffineCode.valid c = true ∧
+    c ∈ AffineDescription.run p ∧ AffineCode.valid 𝔭 c = true ∧
       AffineCode.rank c = (blocks s H A hstep n).rank ∧
       2 * p.length + n + 1 ≤ AffineCode.rank c ∧
-      AffineCode.event c = (blocks s H A hstep n).event :=
+      AffineCode.event 𝔯 𝔭 c = (blocks s H A hstep n).event :=
   (selected_step s H A hstep n).description
 
 include hstep in
@@ -194,8 +194,8 @@ theorem exists_sequence (hH : ∀ i, MeasurableSet (H i)) :
       (∀ n, ∀ p ∈ (B n).support, A n p) ∧
       (∀ i, StageEstimates B (s i).normalize.scan (s i).wager V (H i) i) ∧
       ∀ n : ℕ, ∃ (p : List (Fin 𝔯)) (c : AffineCode.Data),
-        c ∈ AffineDescription.run p ∧ AffineCode.valid c = true ∧
-          2 * p.length + n + 1 ≤ AffineCode.rank c ∧ AffineCode.event c = (B n).event := by
+        c ∈ AffineDescription.run p ∧ AffineCode.valid 𝔭 c = true ∧
+          2 * p.length + n + 1 ≤ AffineCode.rank c ∧ AffineCode.event 𝔯 𝔭 c = (B n).event := by
   refine ⟨blocks s H A hstep, horizons s H A hstep, blocks_pairwise s H A hstep,
     blocks_confined s H A hstep, stageEstimates s H A hstep hH, ?_⟩
   intro n

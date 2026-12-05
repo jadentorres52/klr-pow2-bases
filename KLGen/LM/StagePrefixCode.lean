@@ -20,6 +20,10 @@ noncomputable section
 
 namespace KLGen.StagePrefixCode
 
+open KLBase
+
+variable {𝔯 𝔭 : ℕ} [NeZero 𝔯] [Fact (1 < 𝔯)] [Fact 𝔭.Prime] [Fact (𝔭 ∣ 𝔯)]
+
 /-- A finite valid code for one already fixed affine block. -/
 def code (B : (AffineBlock 𝔯 𝔭)) : AffineCode.Data :=
   (AffineCode.exists_valid_code_of_affineBlock B).choose
@@ -27,10 +31,10 @@ def code (B : (AffineBlock 𝔯 𝔭)) : AffineCode.Data :=
 @[simp] theorem rank_code (B : (AffineBlock 𝔯 𝔭)) : AffineCode.rank (code B) = B.rank :=
   (AffineCode.exists_valid_code_of_affineBlock B).choose_spec.1
 
-@[simp] theorem valid_code (B : (AffineBlock 𝔯 𝔭)) : AffineCode.valid (code B) = true :=
+@[simp] theorem valid_code (B : (AffineBlock 𝔯 𝔭)) : AffineCode.valid 𝔭 (code B) = true :=
   (AffineCode.exists_valid_code_of_affineBlock B).choose_spec.2.1
 
-@[simp] theorem event_code (B : (AffineBlock 𝔯 𝔭)) : AffineCode.event (code B) = B.event :=
+@[simp] theorem event_code (B : (AffineBlock 𝔯 𝔭)) : AffineCode.event 𝔯 𝔭 (code B) = B.event :=
   (AffineCode.exists_valid_code_of_affineBlock B).choose_spec.2.2
 
 /-- The fixed finite header for a finite ordered family of earlier blocks. -/
@@ -41,13 +45,13 @@ def header {n : ℕ} (old : Fin n → (AffineBlock 𝔯 𝔭)) : List AffineCode
     (header old).length = n := List.length_ofFn
 
 theorem valid_of_mem_header {n : ℕ} (old : Fin n → (AffineBlock 𝔯 𝔭))
-    {c : AffineCode.Data} (hc : c ∈ header old) : AffineCode.valid c = true := by
+    {c : AffineCode.Data} (hc : c ∈ header old) : AffineCode.valid 𝔭 c = true := by
   obtain ⟨i, rfl⟩ := List.mem_ofFn.mp hc
   exact valid_code (old i)
 
 /-- No information about the previous constraint event is lost by encoding. -/
 theorem event_header {n : ℕ} (old : Fin n → (AffineBlock 𝔯 𝔭)) :
-    StageFiniteProbability.event (header old) = AffineBlock.familyEvent old := by
+    StageFiniteProbability.event 𝔯 𝔭 (header old) = AffineBlock.familyEvent old := by
   ext X
   constructor
   · intro h i
@@ -60,7 +64,7 @@ theorem event_header {n : ℕ} (old : Fin n → (AffineBlock 𝔯 𝔭)) :
 
 /-- The executable finite header represents the actual old conditional law. -/
 theorem law_header {n : ℕ} (old : Fin n → (AffineBlock 𝔯 𝔭)) :
-    StageFiniteProbability.law (header old) = AffineBlock.finiteStageLaw old := by
+    StageFiniteProbability.law 𝔯 𝔭 (header old) = AffineBlock.finiteStageLaw old := by
   unfold StageFiniteProbability.law AffineBlock.finiteStageLaw
   rw [event_header]
 
@@ -76,11 +80,11 @@ def prefixHeader (B : ℕ → (AffineBlock 𝔯 𝔭)) (n : ℕ) : List AffineCo
     (prefixHeader B n).length = n := length_header _
 
 theorem event_prefixHeader (B : ℕ → (AffineBlock 𝔯 𝔭)) (n : ℕ) :
-    StageFiniteProbability.event (prefixHeader B n) = PrefixStage.prefixEvent B n :=
+    StageFiniteProbability.event 𝔯 𝔭 (prefixHeader B n) = PrefixStage.prefixEvent B n :=
   event_header _
 
 theorem law_prefixHeader (B : ℕ → (AffineBlock 𝔯 𝔭)) (n : ℕ) :
-    StageFiniteProbability.law (prefixHeader B n) = PrefixStage.law B n :=
+    StageFiniteProbability.law 𝔯 𝔭 (prefixHeader B n) = PrefixStage.law B n :=
   law_header _
 
 /-- The finite old data can always be fixed before the trial rank. Neither
@@ -88,9 +92,9 @@ pairwise disjointness nor effectiveness of the infinite sequence is needed
 for the representation itself. -/
 theorem exists_prefix_header (B : ℕ → (AffineBlock 𝔯 𝔭)) (n : ℕ) :
     ∃ cs : List AffineCode.Data, cs.length = n ∧
-      (∀ c ∈ cs, AffineCode.valid c = true) ∧
-      StageFiniteProbability.event cs = PrefixStage.prefixEvent B n ∧
-      StageFiniteProbability.law cs = PrefixStage.law B n :=
+      (∀ c ∈ cs, AffineCode.valid 𝔭 c = true) ∧
+      StageFiniteProbability.event 𝔯 𝔭 cs = PrefixStage.prefixEvent B n ∧
+      StageFiniteProbability.law 𝔯 𝔭 cs = PrefixStage.law B n :=
   ⟨prefixHeader B n, length_prefixHeader B n, fun _ hc => valid_of_mem_header _ hc,
     event_prefixHeader B n, law_prefixHeader B n⟩
 

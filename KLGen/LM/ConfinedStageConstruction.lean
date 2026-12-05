@@ -49,7 +49,7 @@ theorem eventual_candidates (s : ℕ → (Strategy 𝔯))
             ∃ (G : List ℕ) (L : SparseListSearch.CodeList)
               (hG : PoolConstruction.GoodPool (fun i => (s i).normalize.scan)
                 H (n + 1) (η : ℝ) z τ (Klr.SparseParameters.blockSize r) G)
-              (hL : L ∈ SparseListConstruction.construct τ η r),
+              (hL : L ∈ SparseListConstruction.construct 𝔭 τ η r),
               PoolAdvice.encodePool G ∈ e.eval (Klr.SparseParameters.blockSize r) ∧
               (∀ b ∈ G, A n b) ∧
               ∃ q : Fin L.length, 0 < r ∧ q.val < r ^ 24 ∧
@@ -122,7 +122,7 @@ theorem exists_prepared (s : ℕ → (Strategy 𝔯))
     hstage old hold n z (error : ℝ) heR
   obtain ⟨program, hprogram⟩ := StageReconstruction.exists_fixed_program
     (protectedRules s n) (StagePrefixCode.prefixHeader old n) poolProgram error τ η
-  have hlength := StageProgramLength.eventually_programFor_stage_budget
+  have hlength := Klr.StageProgramLength.eventually_programFor_stage_budget
     program (Klr.StageHorizon.adviceBound error (n + 1)) n
   obtain ⟨r, hr, hbudget⟩ := (heventually.and hlength).exists
   obtain ⟨G, L, hG, hL, hGeval, hGA, q, hrpos, hq, hhigh, hscores⟩ := hr
@@ -190,8 +190,8 @@ theorem exists_sequence (s : ℕ → (Strategy 𝔯))
       (∀ i, StageEstimates B (s i).normalize.scan
         (s i).wager V (H i) i) ∧
       ∀ n : ℕ, ∃ (p : List (Fin 𝔯)) (c : AffineCode.Data),
-        c ∈ AffineDescription.run p ∧ AffineCode.valid c = true ∧
-          2 * p.length + n + 1 ≤ AffineCode.rank c ∧ AffineCode.event c = (B n).event :=
+        c ∈ AffineDescription.run p ∧ AffineCode.valid 𝔭 c = true ∧
+          2 * p.length + n + 1 ≤ AffineCode.rank c ∧ AffineCode.event 𝔯 𝔭 c = (B n).event :=
   ConfinedStageRecursion.exists_sequence s H A (exists_step s H hH A hpool) hH
 
 end KLGen.ConfinedStageConstruction

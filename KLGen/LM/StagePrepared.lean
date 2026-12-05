@@ -2,7 +2,7 @@ module
 
 public import KLGen.LM.StagePreHorizon
 public import KLGen.LM.StageReconstruction
-public import KLGen.LM.StageProgramLength
+public import Klr.StageProgramLength
 public import KLGen.LM.StagePrefixCode
 
 /-!
@@ -50,7 +50,7 @@ structure Prepared (s : ℕ → (Strategy 𝔯)) (H : ℕ → Set (ℕ → Fin �
   candidates : CodeList
   goodPool : PoolConstruction.GoodPool (fun i => (s i).normalize.scan)
     H (n + 1) (listError : ℝ) z density (Klr.SparseParameters.blockSize rank) pool
-  list_eval : candidates ∈ SparseListConstruction.construct density listError rank
+  list_eval : candidates ∈ SparseListConstruction.construct 𝔭 density listError rank
   pool_eval : PoolAdvice.encodePool pool ∈ poolProgram.eval (Klr.SparseParameters.blockSize rank)
   index : Fin candidates.length
   rank_pos : 0 < rank
@@ -87,7 +87,7 @@ theorem prepared_of_pools (s : ℕ → (Strategy 𝔯))
     hstage old hold n z (error : ℝ) heR
   obtain ⟨program, hprogram⟩ := StageReconstruction.exists_fixed_program
     (protectedRules s n) (StagePrefixCode.prefixHeader old n) poolProgram error τ η
-  have hlength := StageProgramLength.eventually_programFor_stage_budget
+  have hlength := Klr.StageProgramLength.eventually_programFor_stage_budget
     program (Klr.StageHorizon.adviceBound error (n + 1)) n
   obtain ⟨r, hr, hbudget⟩ := (heventually.and hlength).exists
   obtain ⟨G, L, hG, hL, hGeval, q, hrpos, hq, hhigh, hscores⟩ := hr

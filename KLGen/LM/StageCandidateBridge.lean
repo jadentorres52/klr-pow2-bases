@@ -39,7 +39,7 @@ theorem block_poolLabel_eq {M m r : ℕ} (G : List ℕ)
 /-- The selected executable entry is good at the actual pool-list length. -/
 theorem candidate_goodEntry {τ θ : ℚ} {r : ℕ} {G : List ℕ} {L : CodeList}
     (hGM : G.length = Klr.SparseParameters.blockSize r)
-    (hL : L ∈ SparseListConstruction.construct τ θ r) (q : Fin L.length) :
+    (hL : L ∈ SparseListConstruction.construct 𝔭 τ θ r) (q : Fin L.length) :
     GoodEntry 𝔭 G.length (Klr.SparseParameters.supportSize r) r (L.get q) := by
   rw [hGM]
   exact (SparseListConstruction.construct_spec hL).2.1 _ (List.get_mem L q)
@@ -48,7 +48,7 @@ theorem candidate_goodEntry {τ θ : ℚ} {r : ℕ} {G : List ℕ} {L : CodeList
 the block used by the finite code and rank interpreters. -/
 theorem candidate_eq_block {τ θ : ℚ} {r : ℕ} {G : List ℕ} {L : CodeList}
     (hGM : G.length = Klr.SparseParameters.blockSize r) (hG : G.Nodup)
-    (hL : L ∈ SparseListConstruction.construct τ θ r) (q : Fin L.length)
+    (hL : L ∈ SparseListConstruction.construct 𝔭 τ θ r) (q : Fin L.length)
     (ha : GoodEntry 𝔭 G.length (Klr.SparseParameters.supportSize r) r (L.get q))
     (y : Fin r → ZMod 𝔭) :
     candidate hGM hG hL q y = StageCandidate.block G.get hG.injective_get (L.get q) ha y :=
@@ -67,7 +67,7 @@ theorem block_support_subset_pool {m r : ℕ} (G : List ℕ) (hG : G.Nodup)
 theorem candidate_support_ge_of_goodPool {τ θ : ℚ} {r ℓ z : ℕ}
     {G : List ℕ} {L : CodeList} {π : ℕ → (ScanRule 𝔯)} {H : ℕ → Set (ℕ → Fin 𝔯)} {η : ℝ}
     (hG : PoolConstruction.GoodPool π H ℓ η z τ (Klr.SparseParameters.blockSize r) G)
-    (hL : L ∈ SparseListConstruction.construct τ θ r) (q : Fin L.length)
+    (hL : L ∈ SparseListConstruction.construct 𝔭 τ θ r) (q : Fin L.length)
     (y : Fin r → ZMod 𝔭) :
     ∀ p ∈ (candidate hG.1 hG.2.1 hL q y).support, z ≤ p := by
   intro p hp
@@ -77,7 +77,7 @@ theorem candidate_support_ge_of_goodPool {τ θ : ℚ} {r ℓ z : ℕ}
 theorem candidate_support_gt_of_goodPool {τ θ : ℚ} {r ℓ z : ℕ}
     {G : List ℕ} {L : CodeList} {π : ℕ → (ScanRule 𝔯)} {H : ℕ → Set (ℕ → Fin 𝔯)} {η : ℝ}
     (hG : PoolConstruction.GoodPool π H ℓ η (z + 1) τ (Klr.SparseParameters.blockSize r) G)
-    (hL : L ∈ SparseListConstruction.construct τ θ r) (q : Fin L.length)
+    (hL : L ∈ SparseListConstruction.construct 𝔭 τ θ r) (q : Fin L.length)
     (y : Fin r → ZMod 𝔭) :
     ∀ p ∈ (candidate hG.1 hG.2.1 hL q y).support, z < p :=
   candidate_support_ge_of_goodPool hG hL q y
@@ -185,7 +185,7 @@ separation and horizon-preservation requirements for the selected candidate. -/
 theorem candidate_preserves_prior_horizons {τ θ : ℚ} {r ℓ z : ℕ}
     {G : List ℕ} {L : CodeList} {π : ℕ → (ScanRule 𝔯)} {H : ℕ → Set (ℕ → Fin 𝔯)} {η : ℝ}
     (hG : PoolConstruction.GoodPool π H ℓ η z τ (Klr.SparseParameters.blockSize r) G)
-    (hL : L ∈ SparseListConstruction.construct τ θ r) (q : Fin L.length)
+    (hL : L ∈ SparseListConstruction.construct 𝔭 τ θ r) (q : Fin L.length)
     (y : Fin r → ZMod 𝔭) (B : ℕ → (AffineBlock 𝔯 𝔭)) (V : ℕ → ℕ) (n : ℕ)
     (hz : stageCutoff B π V n ≤ z) :
     (∀ j < n, Disjoint (B j).support (candidate hG.1 hG.2.1 hL q y).support) ∧

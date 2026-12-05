@@ -4,7 +4,8 @@ public import KLGen.LM.StageSyndromeObjective
 public import KLGen.LM.StageRankProbability
 public import KLGen.LM.SparseListConstruction
 public import KLGen.LM.PoolSearch
-public import KLGen.LM.AffineProgramLength
+public import Klr.AffineProgramLength
+public import KLGen.LM.AffineDescription
 
 /-!
 # One fixed reconstruction program for a whole stage
@@ -52,42 +53,44 @@ theorem mem_readPool {poolProgram : Nat.Partrec.Code} {r : ℕ} {G : List ℕ}
     (hG : PoolAdvice.encodePool G ∈ poolProgram.eval (r ^ 8)) : G ∈ readPool poolProgram r := by
   simpa only [readPool, decodePool_encodePool] using Part.mem_map decodePool hG
 
+variable (𝔭) in
 /-- Search the horizon and recover the syndrome and certified output from
 an already selected concrete candidate. -/
 def atCandidate (rules : List (Strategy 𝔯)) (cs : List AffineCode.Data) (error : ℚ)
     (p : (List ℕ × Entry) × ℕ) : Part AffineCode.Data :=
   (Klr.StageHorizon.search error
-    (StageRankProbability.u (rules.map (fun s => s.normalize.scan)))
-    (StageRankProbability.v (rules.map (fun s => s.normalize.scan)))
+    (StageRankProbability.u 𝔭 (rules.map (fun s => s.normalize.scan)))
+    (StageRankProbability.v 𝔭 (rules.map (fun s => s.normalize.scan)))
     (((cs, p.1.1), p.1.2.2), p.2)).bind fun V =>
-      StageSyndromeObjective.finish rules cs (p.1, V)
+      StageSyndromeObjective.finish 𝔭 rules cs (p.1, V)
 
 theorem partrec_atCandidate (rules : List (Strategy 𝔯))
-    (cs : List AffineCode.Data) (error : ℚ) : Partrec (atCandidate rules cs error) := by
+    (cs : List AffineCode.Data) (error : ℚ) : Partrec (atCandidate 𝔭 rules cs error) := by
   have hG : Computable (fun p : (List ℕ × Entry) × ℕ => p.1.1) :=
     Computable.fst.comp Computable.fst
   have hc : Computable (fun p : (List ℕ × Entry) × ℕ => p.1.2.2) :=
     Computable.snd.comp (Computable.snd.comp Computable.fst)
   have hi := (((Computable.const cs).pair hG).pair hc).pair Computable.snd
   have hs := (Klr.StageHorizon.partrec_search error
-    (StageRankProbability.computable_u (rules.map (fun s => s.normalize.scan)))
-    (StageRankProbability.computable_v (rules.map (fun s => s.normalize.scan)))).comp hi
+    (StageRankProbability.computable_u (𝔭 := 𝔭) (rules.map (fun s => s.normalize.scan)))
+    (StageRankProbability.computable_v (𝔭 := 𝔭) (rules.map (fun s => s.normalize.scan)))).comp hi
   have hf : Partrec (fun p : ((List ℕ × Entry) × ℕ) × ℕ =>
-      StageSyndromeObjective.finish rules cs (p.1.1, p.2)) :=
-    (StageSyndromeObjective.partrec_finish rules cs).comp
+      StageSyndromeObjective.finish 𝔭 rules cs (p.1.1, p.2)) :=
+    (StageSyndromeObjective.partrec_finish (𝔭 := 𝔭) rules cs).comp
     ((Computable.fst.comp Computable.fst).pair Computable.snd)
   exact hs.bind hf.to₂
 
+variable (𝔭) in
 /-- Generate the same complete sparse list as in candidate selection and
 retrieve its supplied list position. -/
 def afterPool (rules : List (Strategy 𝔯)) (cs : List AffineCode.Data)
     (error τ θ : ℚ) (p : Input × List ℕ) : Part AffineCode.Data :=
-  (SparseListConstruction.construct τ θ p.1.1).bind fun L =>
-    atCandidate rules cs error ((p.2, L.getD p.1.2.1 default), p.1.2.2)
+  (SparseListConstruction.construct 𝔭 τ θ p.1.1).bind fun L =>
+    atCandidate 𝔭 rules cs error ((p.2, L.getD p.1.2.1 default), p.1.2.2)
 
 theorem partrec_afterPool (rules : List (Strategy 𝔯)) (cs : List AffineCode.Data)
-    (error τ θ : ℚ) : Partrec (afterPool rules cs error τ θ) := by
-  have hs : Partrec (fun p : Input × List ℕ => SparseListConstruction.construct τ θ p.1.1) :=
+    (error τ θ : ℚ) : Partrec (afterPool 𝔭 rules cs error τ θ) := by
+  have hs : Partrec (fun p : Input × List ℕ => SparseListConstruction.construct 𝔭 τ θ p.1.1) :=
     (SparseListConstruction.partrec_construct τ θ).comp
     (Computable.fst.comp Computable.fst)
   have hG : Computable (fun p : (Input × List ℕ) × CodeList => p.1.2) :=
@@ -97,19 +100,20 @@ theorem partrec_afterPool (rules : List (Strategy 𝔯)) (cs : List AffineCode.D
   have hb : Computable (fun p : (Input × List ℕ) × CodeList => p.1.1.2.2) :=
     Computable.snd.comp (Computable.snd.comp (Computable.fst.comp Computable.fst))
   have ha := (Primrec.list_getD (default : Entry)).to_comp.comp Computable.snd hq
-  have hf := (partrec_atCandidate rules cs error).comp ((hG.pair ha).pair hb)
+  have hf := (partrec_atCandidate (𝔭 := 𝔭) rules cs error).comp ((hG.pair ha).pair hb)
   exact hs.bind hf.to₂
 
+variable (𝔭) in
 /-- The actual complete fixed-stage reconstruction computation. -/
 def run (rules : List (Strategy 𝔯)) (cs : List AffineCode.Data)
     (poolProgram : Nat.Partrec.Code) (error τ θ : ℚ) (input : Input) : Part AffineCode.Data :=
-  (readPool poolProgram input.1).bind fun G => afterPool rules cs error τ θ (input, G)
+  (readPool poolProgram input.1).bind fun G => afterPool 𝔭 rules cs error τ θ (input, G)
 
 theorem partrec_run (rules : List (Strategy 𝔯)) (cs : List AffineCode.Data)
     (poolProgram : Nat.Partrec.Code) (error τ θ : ℚ) :
-    Partrec (run rules cs poolProgram error τ θ) :=
+    Partrec (run 𝔭 rules cs poolProgram error τ θ) :=
   ((partrec_readPool poolProgram).comp Computable.fst).bind
-    (partrec_afterPool rules cs error τ θ).to₂
+    (partrec_afterPool (𝔭 := 𝔭) rules cs error τ θ).to₂
 
 /-- Decode the explicit nested natural-number pairing used in the length bound. -/
 def inputOfNat (n : ℕ) : Input :=
@@ -128,8 +132,8 @@ theorem exists_fixed_program (rules : List (Strategy 𝔯)) (cs : List AffineCod
     (poolProgram : Nat.Partrec.Code) (error τ θ : ℚ) :
     ∃ e : Nat.Partrec.Code, ∀ r q b,
       AffineDescription.run (AffineDescription.programFor e (Nat.pair r (Nat.pair q b))) =
-        run rules cs poolProgram error τ θ (r, (q, b)) := by
-  have hp := (partrec_run rules cs poolProgram error τ θ).comp computable_inputOfNat
+        run 𝔭 rules cs poolProgram error τ θ (r, (q, b)) := by
+  have hp := (partrec_run (𝔭 := 𝔭) rules cs poolProgram error τ θ).comp computable_inputOfNat
   obtain ⟨e, he⟩ := Nat.Partrec.Code.exists_code.mp hp
   refine ⟨e, fun r q b => ?_⟩
   rw [AffineDescription.run_programFor, he]
@@ -142,13 +146,13 @@ theorem mem_run_of_witnesses (rules : List (Strategy 𝔯)) (cs : List AffineCod
     (poolProgram : Nat.Partrec.Code) (error τ θ : ℚ)
     {r q b : ℕ} {G : List ℕ} {L : CodeList} {V : ℕ} {c : AffineCode.Data}
     (hG : PoolAdvice.encodePool G ∈ poolProgram.eval (r ^ 8))
-    (hL : L ∈ SparseListConstruction.construct τ θ r)
+    (hL : L ∈ SparseListConstruction.construct 𝔭 τ θ r)
     (hV : V ∈ Klr.StageHorizon.search error
-      (StageRankProbability.u (rules.map (fun s => s.normalize.scan)))
-      (StageRankProbability.v (rules.map (fun s => s.normalize.scan)))
+      (StageRankProbability.u 𝔭 (rules.map (fun s => s.normalize.scan)))
+      (StageRankProbability.v 𝔭 (rules.map (fun s => s.normalize.scan)))
       (((cs, G), (L.getD q default).2), b))
-    (hc : c ∈ StageSyndromeObjective.finish rules cs ((G, L.getD q default), V)) :
-    c ∈ run rules cs poolProgram error τ θ (r, (q, b)) := by
+    (hc : c ∈ StageSyndromeObjective.finish 𝔭 rules cs ((G, L.getD q default), V)) :
+    c ∈ run 𝔭 rules cs poolProgram error τ θ (r, (q, b)) := by
   exact Part.mem_bind (mem_readPool hG)
     (Part.mem_bind hL (Part.mem_bind hV hc))
 

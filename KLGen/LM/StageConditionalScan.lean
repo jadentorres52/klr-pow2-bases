@@ -23,27 +23,29 @@ variable {𝔯 𝔭 : ℕ} [NeZero 𝔯] [Fact (1 < 𝔯)] [Fact 𝔭.Prime] [Fa
 def depth (cs : List AffineCode.Data) (G : List ℕ) (π : (ScanRule 𝔯)) (V : ℕ) : ℕ :=
   StageFiniteScan.depth cs π V + StageCandidateCode.bound G
 
+variable (𝔭) in
 def accepts (cs : List AffineCode.Data) (G : List ℕ) (c : AffineCode.Data)
-    (y s : List (Fin 𝔯)) : Bool :=
-  StageFiniteProbability.accepts cs s && StageCandidateCode.table G c y s
+    (y : List ℕ) (s : List (Fin 𝔯)) : Bool :=
+  StageFiniteProbability.accepts 𝔭 cs s && StageCandidateCode.table 𝔭 G c y s
 
+variable (𝔭) in
 def expectation (cs : List AffineCode.Data) (G : List ℕ) (c : AffineCode.Data)
-    (y : List (Fin 𝔯)) (π : (ScanRule 𝔯)) (V : ℕ) (f : List (Fin 𝔯) → ℚ) : ℚ :=
-  StageFiniteCondition.expectation (depth cs G π V) (accepts cs G c y)
+    (y : List ℕ) (π : (ScanRule 𝔯)) (V : ℕ) (f : List (Fin 𝔯) → ℚ) : ℚ :=
+  StageFiniteCondition.expectation (depth cs G π V) (accepts 𝔭 cs G c y)
     (fun s => f (StageFiniteScan.run π s V))
 
 theorem computable_expectation (π : (ScanRule 𝔯)) {α : Type*} [Primcodable α]
     {cs : α → List AffineCode.Data} {G : α → List ℕ} {c : α → AffineCode.Data}
-    {y : α → List (Fin 𝔯)} {V : α → ℕ} {f : α → List (Fin 𝔯) → ℚ}
+    {y : α → List ℕ} {V : α → ℕ} {f : α → List (Fin 𝔯) → ℚ}
     (hcs : Computable cs) (hG : Computable G) (hc : Computable c)
     (hy : Computable y) (hV : Computable V) (hf : Computable₂ f) :
-    Computable (fun a => expectation (cs a) (G a) (c a) (y a) π (V a) (f a)) := by
+    Computable (fun a => expectation 𝔭 (cs a) (G a) (c a) (y a) π (V a) (f a)) := by
   have hn := Primrec.nat_add.to_comp.comp
     ((StageFiniteScan.computable_depth π).comp (hcs.pair hV))
     (StageCandidateCode.computable_bound.comp hG)
-  have hold := StageFiniteProbability.computable_accepts.comp
+  have hold := (StageFiniteProbability.computable_accepts (𝔯 := 𝔯) (𝔭 := 𝔭)).comp
     (hcs.comp Computable.fst) Computable.snd
-  have hnew := StageCandidateCode.computable_table.comp
+  have hnew := (StageCandidateCode.computable_table (𝔯 := 𝔯) (𝔭 := 𝔭)).comp
     ((((hG.comp Computable.fst).pair (hc.comp Computable.fst)).pair
       (hy.comp Computable.fst)).pair Computable.snd)
   have hp := Primrec.and.to_comp.comp hold hnew
@@ -54,13 +56,13 @@ theorem computable_expectation (π : (ScanRule 𝔯)) {α : Type*} [Primcodable 
 the selected affine event. -/
 theorem event_eq (cs : List AffineCode.Data) (G : List ℕ) (hG : G.Nodup)
     {m r : ℕ} (a : Entry) (ha : GoodEntry 𝔭 G.length m r a)
-    (y : List (Fin 𝔯)) (π : (ScanRule 𝔯)) (V : ℕ) :
-    StageFiniteCondition.event (depth cs G π V) (accepts cs G a.2 y) =
-      StageFiniteProbability.event cs ∩
-        (block G.get hG.injective_get a ha (wordVector r y)).event := by
+    (y : List ℕ) (π : (ScanRule 𝔯)) (V : ℕ) :
+    StageFiniteCondition.event (depth cs G π V) (accepts 𝔭 cs G a.2 y) =
+      StageFiniteProbability.event 𝔯 𝔭 cs ∩
+        (block (𝔯 := 𝔯) G.get hG.injective_get a ha (wordVector r y)).event := by
   ext X
-  change (StageFiniteProbability.accepts cs (inputPrefix X (depth cs G π V)) &&
-    StageCandidateCode.table G a.2 y (inputPrefix X (depth cs G π V))) = true ↔ _
+  change (StageFiniteProbability.accepts 𝔭 cs (inputPrefix X (depth cs G π V)) &&
+    StageCandidateCode.table 𝔭 G a.2 y (inputPrefix X (depth cs G π V))) = true ↔ _
   unfold depth
   rw [Bool.and_eq_true,
     StageFiniteProbability.accepts_inputPrefix cs _ (fun c hc =>
@@ -72,14 +74,15 @@ theorem event_eq (cs : List AffineCode.Data) (G : List ℕ) (hG : G.Nodup)
 new candidate syndrome. No affine output code is assumed in this identity. -/
 theorem expectation_eq_integral (cs : List AffineCode.Data) (G : List ℕ) (hG : G.Nodup)
     {m r : ℕ} (a : Entry) (ha : GoodEntry 𝔭 G.length m r a)
-    (y : List (Fin 𝔯)) (π : (ScanRule 𝔯)) (V : ℕ) (f : List (Fin 𝔯) → ℚ) :
-    (expectation cs G a.2 y π V f : ℝ) =
-      ∫ X, (f (π.transcript X V) : ℝ) ∂cond (StageFiniteProbability.law cs)
-        (block G.get hG.injective_get a ha (wordVector r y)).event := by
+    (y : List ℕ) (π : (ScanRule 𝔯)) (V : ℕ) (f : List (Fin 𝔯) → ℚ) :
+    (expectation 𝔭 cs G a.2 y π V f : ℝ) =
+      ∫ X, (f (π.transcript X V) : ℝ) ∂cond (StageFiniteProbability.law 𝔯 𝔭 cs)
+        (block (𝔯 := 𝔯) G.get hG.injective_get a ha (wordVector r y)).event := by
   rw [expectation, StageFiniteCondition.expectation_eq_integral, event_eq cs G hG a ha]
   rw [StageFiniteProbability.law, cond_cond_eq_cond_inter
     (StageFiniteProbability.measurableSet_event cs)
-    (block G.get hG.injective_get a ha (wordVector r y)).measurableSet_event (uniformMeasure 𝔯)]
+    (block (𝔯 := 𝔯) G.get hG.injective_get a ha (wordVector r y)).measurableSet_event
+    (uniformMeasure 𝔯)]
   apply integral_congr_ae
   filter_upwards [] with X
   unfold depth

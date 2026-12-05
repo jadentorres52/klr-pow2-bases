@@ -49,20 +49,20 @@ noncomputable def highMissInput (s : (Strategy 𝔯)) (H : Set (ℕ → Fin 𝔯
 /-- Embed the selected executable entry in the concrete output pool. -/
 noncomputable def candidate {τ θ : ℚ} {r : ℕ} {G : List ℕ}
     {L : SparseListSearch.CodeList} (hGM : G.length = Klr.SparseParameters.blockSize r)
-    (hG : G.Nodup) (hL : L ∈ SparseListConstruction.construct τ θ r)
+    (hG : G.Nodup) (hL : L ∈ SparseListConstruction.construct 𝔭 τ θ r)
     (q : Fin L.length) (y : Fin r → ZMod 𝔭) : (AffineBlock 𝔯 𝔭) :=
   StageRank.listBlock (SparseListConstruction.construct_spec hL)
     (poolLabel G hGM) (poolLabel_injective G hGM hG) (fun _ => y) q
 
 @[simp] theorem candidate_rank {τ θ : ℚ} {r : ℕ} {G : List ℕ}
     {L : SparseListSearch.CodeList} (hGM : G.length = Klr.SparseParameters.blockSize r)
-    (hG : G.Nodup) (hL : L ∈ SparseListConstruction.construct τ θ r)
+    (hG : G.Nodup) (hL : L ∈ SparseListConstruction.construct 𝔭 τ θ r)
     (q : Fin L.length) (y : Fin r → ZMod 𝔭) :
     (candidate hGM hG hL q y).rank = r := rfl
 
 theorem candidate_support_subset {τ θ : ℚ} {r : ℕ} {G : List ℕ}
     {L : SparseListSearch.CodeList} (hGM : G.length = Klr.SparseParameters.blockSize r)
-    (hG : G.Nodup) (hL : L ∈ SparseListConstruction.construct τ θ r)
+    (hG : G.Nodup) (hL : L ∈ SparseListConstruction.construct 𝔭 τ θ r)
     (q : Fin L.length) (y : Fin r → ZMod 𝔭) :
     (candidate hGM hG hL q y).support ⊆ G.toFinset := by
   rw [← poolLabel_image_univ G hGM]
@@ -147,7 +147,7 @@ theorem eventual_candidates_of_pools (s : ℕ → (Strategy 𝔯))
             ∃ (G : List ℕ) (L : SparseListSearch.CodeList)
               (hG : PoolConstruction.GoodPool (fun i => (s i).normalize.scan)
                 H (n + 1) (η : ℝ) z τ (Klr.SparseParameters.blockSize r) G)
-              (hL : L ∈ SparseListConstruction.construct τ η r),
+              (hL : L ∈ SparseListConstruction.construct 𝔭 τ η r),
               PoolAdvice.encodePool G ∈ e.eval (Klr.SparseParameters.blockSize r) ∧
               ∃ q : Fin L.length, 0 < r ∧ q.val < r ^ 24 ∧
                 (∀ a ≤ n, (∑ i : Fin (n + 1),
@@ -218,7 +218,7 @@ theorem exists_fixed_partitions_eventual_candidates (s : ℕ → (Strategy 𝔯)
             ∃ (G : List ℕ) (L : SparseListSearch.CodeList)
               (hG : PoolConstruction.GoodPool (fun i => (s i).normalize.scan)
                 H (n + 1) (η : ℝ) z τ (Klr.SparseParameters.blockSize r) G)
-              (hL : L ∈ SparseListConstruction.construct τ η r),
+              (hL : L ∈ SparseListConstruction.construct 𝔭 τ η r),
               PoolAdvice.encodePool G ∈ e.eval (Klr.SparseParameters.blockSize r) ∧
               ∃ q : Fin L.length, 0 < r ∧ q.val < r ^ 24 ∧
                 (∀ a ≤ n, (∑ i : Fin (n + 1),

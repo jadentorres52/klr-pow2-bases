@@ -34,7 +34,7 @@ theorem cost_lt_of_computed_horizon
     (old : ℕ → (AffineBlock 𝔯 𝔭))
     (hold : Pairwise (fun i j => Disjoint (old i).support (old j).support))
     (n : ℕ) (rules : List (Strategy 𝔯)) (cs : List AffineCode.Data)
-    (hcs : StageFiniteProbability.law cs = PrefixStage.law old n)
+    (hcs : StageFiniteProbability.law 𝔯 𝔭 cs = PrefixStage.law old n)
     (G : List ℕ) (hG : G.Nodup) {m r : ℕ} (a : Entry)
     (ha : GoodEntry 𝔭 G.length m r a)
     (hnew : ∀ k < n, Disjoint (old k).support
@@ -85,7 +85,7 @@ theorem bounds_of_computed_horizon
     (hold : Pairwise (fun i j => Disjoint (old i).support (old j).support))
     (n : ℕ) (rules : List (Strategy 𝔯)) (H : Fin rules.length → Set (ℕ → Fin 𝔯))
     (cs : List AffineCode.Data)
-    (hcs : StageFiniteProbability.law cs = PrefixStage.law old n)
+    (hcs : StageFiniteProbability.law 𝔯 𝔭 cs = PrefixStage.law old n)
     (G : List ℕ) (hG : G.Nodup) {m r : ℕ} (hr : 0 < r)
     (a : Entry) (ha : GoodEntry 𝔭 G.length m r a)
     (hnew : ∀ k < n, Disjoint (old k).support

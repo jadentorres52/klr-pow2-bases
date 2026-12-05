@@ -36,6 +36,13 @@ theorem accepts_eq_true (c : Data) (s : List (Fin 𝔯)) :
         SparseSearch.wordVector (rank c) (syndrome c) := by
   simp only [accepts, Bool.and_eq_true, decide_eq_true_eq, SparseSearch.mapsTo_eq_true]
 
+/-- Row-by-row form of acceptance: every equation's residue matches its syndrome entry. -/
+theorem accepts_eq_true_rows (c : Data) (s : List (Fin 𝔯)) :
+    accepts 𝔭 c s = true ↔ width c ≤ s.length ∧
+      ∀ i < rank c, SparseSearch.rowValue 𝔭 c (digitValues s) i = (syndrome c).getD i 0 % 𝔭 := by
+  simp only [accepts, Bool.and_eq_true, decide_eq_true_eq, SparseSearch.mapsTo,
+    Klr.EffectiveScan.boundedAll_eq_true]
+
 theorem computable_accepts : Computable₂ (accepts (𝔯 := 𝔯) 𝔭) := by
   have hw : Computable (fun p : Data × List (Fin 𝔯) => width p.1) :=
     computable_width.comp Computable.fst
