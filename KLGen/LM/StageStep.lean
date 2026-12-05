@@ -1,6 +1,8 @@
 module
 
-public import KLGen.LM.AffineDescriptionSeparation
+public import KLGen.LM.AffineDescription
+public import KLGen.LM.StageEstimates
+public import KLGen.LM.PrefixStage
 
 /-!
 # The concrete relation between two successive construction stages
@@ -45,7 +47,7 @@ structure Step (s : ℕ → (Strategy 𝔯)) (H : ℕ → Set (ℕ → Fin 𝔯)
     PrefixStage.law old a
       ((s i).normalize.scan.observationMap ⁻¹' (H i)ᶜ ∩
         LateDropBound.hasDrop C (s i).normalize.scan) ≤ ENNReal.ofReal (error : ℝ)
-  description : ∃ (p : List (Fin 𝔯)) (c : AffineCode.Data),
+  description : ∃ (p : List Bool) (c : AffineCode.Data),
     c ∈ AffineDescription.run p ∧ AffineCode.valid 𝔭 c = true ∧
       AffineCode.rank c = C.rank ∧
       2 * p.length + n + 1 ≤ AffineCode.rank c ∧ AffineCode.event 𝔯 𝔭 c = C.event

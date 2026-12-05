@@ -41,8 +41,8 @@ theorem result_of_prepared
   let a := P.candidates.get P.index
   have ha : GoodEntry 𝔭 P.pool.length (Klr.SparseParameters.supportSize P.rank) P.rank a :=
     StageCandidateBridge.candidate_goodEntry P.goodPool.1 P.list_eval P.index
-  let C₀ := block P.pool.get P.goodPool.2.1.injective_get a ha 0
-  have heq : StagePreHorizon.candidate P.goodPool.1 P.goodPool.2.1
+  let C₀ := block (𝔯 := 𝔯) P.pool.get P.goodPool.2.1.injective_get a ha 0
+  have heq : StagePreHorizon.candidate (𝔯 := 𝔯) P.goodPool.1 P.goodPool.2.1
       P.list_eval P.index 0 = C₀ :=
     StageCandidateBridge.candidate_eq_block P.goodPool.1 P.goodPool.2.1
       P.list_eval P.index ha 0
@@ -106,16 +106,16 @@ theorem result_of_prepared
     budget := P.program_budget b ?_
     support_subset := block_support_subset P.pool P.goodPool.2.1 a ha _
     represented := by
-      let y := StageSyndromeObjective.chosen rules cs P.pool a V
+      let y := StageSyndromeObjective.chosen 𝔭 rules cs P.pool a V
       exact ⟨(P.pool, Klr.SparseParameters.supportSize P.rank, P.rank, a, y),
-        (FiniteStageData.block_encode P.pool P.goodPool.2.1 a ha y).1,
-        (FiniteStageData.block_encode P.pool P.goodPool.2.1 a ha y).2, rfl⟩
+        (FiniteStageData.block_encode (𝔯 := 𝔯) P.pool P.goodPool.2.1 a ha y).1,
+        (FiniteStageData.block_encode (𝔯 := 𝔯) P.pool P.goodPool.2.1 a ha y).2, rfl⟩
     finite_cost := by
       have hf := cost_lt_of_computed_horizon old hold n rules cs
         (StagePrefixCode.law_prefixHeader old n) P.pool P.goodPool.2.1 a ha
         hnew hwager V hpartial
       rw [StageSyndromeObjective.cost_eq_integral rules cs P.pool P.goodPool.2.1 a ha V
-        (StageSyndromeObjective.chosen rules cs P.pool a V) 0,
+        (StageSyndromeObjective.chosen 𝔭 rules cs P.pool a V) 0,
         StagePrefixCode.law_prefixHeader old n] at hf
       exact hf
     bounds := hbounds }⟩
@@ -150,6 +150,10 @@ theorem Result.to_step {s : ℕ → (Strategy 𝔯)} {H : ℕ → Set (ℕ → F
 end KLGen.StageOneStep
 
 namespace KLGen.StagePrepared.Prepared
+
+open KLBase
+
+variable {𝔯 𝔭 : ℕ} [NeZero 𝔯] [Fact (1 < 𝔯)] [Fact 𝔭.Prime] [Fact (𝔭 ∣ 𝔯)]
 
 /-- One prepared stage really extends the construction. This theorem has
 no supplied syndrome, horizon, execution witness, or shortness assumption:

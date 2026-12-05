@@ -28,7 +28,7 @@ variable {𝔯 𝔭 : ℕ} [NeZero 𝔯] [Fact (1 < 𝔯)] [Fact 𝔭.Prime] [Fa
 
 /-- A selected actual extension of one finite history. -/
 structure Chosen (s : ℕ → (Strategy 𝔯)) (H : ℕ → Set (ℕ → Fin 𝔯))
-    {n : ℕ} (h : History n) where
+    {n : ℕ} (h : History 𝔯 𝔭 n) where
   block : (AffineBlock 𝔯 𝔭)
   horizon : ℕ
   specification : Step s H h.blocks n (h.cutoff s)
@@ -42,13 +42,13 @@ variable (s : ℕ → (Strategy 𝔯)) (H : ℕ → Set (ℕ → Fin 𝔯))
 
 /-- Choice is used only to assemble the mathematical sequence from the
 proved nonempty family of successful finite extensions. -/
-def chooseNext {n : ℕ} (h : History n) : Chosen s H h :=
+def chooseNext {n : ℕ} (h : History 𝔯 𝔭 n) : Chosen s H h :=
   Classical.choice (by
     obtain ⟨C, V, hCV⟩ := hstep h.blocks h.disjoint n (h.cutoff s)
     exact ⟨⟨C, V, hCV⟩⟩)
 
 /-- The recursively constructed, padded finite history. -/
-def histories : (n : ℕ) → History n
+def histories : (n : ℕ) → History 𝔯 𝔭 n
   | 0 => History.empty
   | n + 1 =>
     let h := histories n
@@ -169,7 +169,7 @@ theorem stageEstimates (hH : ∀ i, MeasurableSet (H i)) (i : ℕ) :
       Klr.StageErrorBudget.ofReal_rational] at h
 
 /-- Stage `n` supplies the exact short affine program required at test level `n`. -/
-theorem description (n : ℕ) : ∃ (p : List (Fin 𝔯)) (c : AffineCode.Data),
+theorem description (n : ℕ) : ∃ (p : List Bool) (c : AffineCode.Data),
     c ∈ AffineDescription.run p ∧ AffineCode.valid 𝔭 c = true ∧
       AffineCode.rank c = (blocks s H hstep n).rank ∧
       2 * p.length + n + 1 ≤ AffineCode.rank c ∧
@@ -183,7 +183,7 @@ theorem exists_sequence (hH : ∀ i, MeasurableSet (H i)) :
     ∃ (B : ℕ → (AffineBlock 𝔯 𝔭)) (V : ℕ → ℕ),
       Pairwise (fun i j => Disjoint (B i).support (B j).support) ∧
       (∀ i, StageEstimates B (s i).normalize.scan (s i).wager V (H i) i) ∧
-      ∀ n : ℕ, ∃ (p : List (Fin 𝔯)) (c : AffineCode.Data),
+      ∀ n : ℕ, ∃ (p : List Bool) (c : AffineCode.Data),
         c ∈ AffineDescription.run p ∧ AffineCode.valid 𝔭 c = true ∧
           2 * p.length + n + 1 ≤ AffineCode.rank c ∧ AffineCode.event 𝔯 𝔭 c = (B n).event := by
   refine ⟨blocks s H hstep, horizons s H hstep, blocks_pairwise s H hstep,

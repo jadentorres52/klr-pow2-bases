@@ -31,8 +31,8 @@ theorem block_poolLabel_eq {M m r : ℕ} (G : List ℕ)
     (hGM : G.length = M) (hG : G.Nodup) (a : Entry)
     (ha : GoodEntry 𝔭 M m r a) (ha' : GoodEntry 𝔭 G.length m r a)
     (y : Fin r → ZMod 𝔭) :
-    StageCandidate.block (poolLabel G hGM) (poolLabel_injective G hGM hG) a ha y =
-      StageCandidate.block G.get hG.injective_get a ha' y := by
+    StageCandidate.block (𝔯 := 𝔯) (poolLabel G hGM) (poolLabel_injective G hGM hG) a ha y =
+      StageCandidate.block (𝔯 := 𝔯) G.get hG.injective_get a ha' y := by
   subst M
   rfl
 
@@ -51,14 +51,14 @@ theorem candidate_eq_block {τ θ : ℚ} {r : ℕ} {G : List ℕ} {L : CodeList}
     (hL : L ∈ SparseListConstruction.construct 𝔭 τ θ r) (q : Fin L.length)
     (ha : GoodEntry 𝔭 G.length (Klr.SparseParameters.supportSize r) r (L.get q))
     (y : Fin r → ZMod 𝔭) :
-    candidate hGM hG hL q y = StageCandidate.block G.get hG.injective_get (L.get q) ha y :=
+    candidate (𝔯 := 𝔯) hGM hG hL q y = StageCandidate.block (𝔯 := 𝔯) G.get hG.injective_get (L.get q) ha y :=
   block_poolLabel_eq G hGM hG (L.get q)
     ((SparseListConstruction.construct_spec hL).2.1 _ (List.get_mem L q)) ha y
 
 /-- The direct finite-statistics block uses only positions in the actual pool. -/
 theorem block_support_subset_pool {m r : ℕ} (G : List ℕ) (hG : G.Nodup)
     (a : Entry) (ha : GoodEntry 𝔭 G.length m r a) (y : Fin r → ZMod 𝔭) :
-    (StageCandidate.block G.get hG.injective_get a ha y).support ⊆ G.toFinset := by
+    (StageCandidate.block (𝔯 := 𝔯) G.get hG.injective_get a ha y).support ⊆ G.toFinset := by
   intro p hp
   obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hp
   exact List.mem_toFinset.mpr (List.get_mem G j)
@@ -69,7 +69,7 @@ theorem candidate_support_ge_of_goodPool {τ θ : ℚ} {r ℓ z : ℕ}
     (hG : PoolConstruction.GoodPool π H ℓ η z τ (Klr.SparseParameters.blockSize r) G)
     (hL : L ∈ SparseListConstruction.construct 𝔭 τ θ r) (q : Fin L.length)
     (y : Fin r → ZMod 𝔭) :
-    ∀ p ∈ (candidate hG.1 hG.2.1 hL q y).support, z ≤ p := by
+    ∀ p ∈ (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q y).support, z ≤ p := by
   intro p hp
   exact hG.2.2.1 p (List.mem_toFinset.mp (candidate_support_subset hG.1 hG.2.1 hL q y hp))
 
@@ -79,7 +79,7 @@ theorem candidate_support_gt_of_goodPool {τ θ : ℚ} {r ℓ z : ℕ}
     (hG : PoolConstruction.GoodPool π H ℓ η (z + 1) τ (Klr.SparseParameters.blockSize r) G)
     (hL : L ∈ SparseListConstruction.construct 𝔭 τ θ r) (q : Fin L.length)
     (y : Fin r → ZMod 𝔭) :
-    ∀ p ∈ (candidate hG.1 hG.2.1 hL q y).support, z < p :=
+    ∀ p ∈ (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q y).support, z < p :=
   candidate_support_ge_of_goodPool hG hL q y
 
 /-- The input-space low-drop event has the exact form required by the
@@ -188,9 +188,9 @@ theorem candidate_preserves_prior_horizons {τ θ : ℚ} {r ℓ z : ℕ}
     (hL : L ∈ SparseListConstruction.construct 𝔭 τ θ r) (q : Fin L.length)
     (y : Fin r → ZMod 𝔭) (B : ℕ → (AffineBlock 𝔯 𝔭)) (V : ℕ → ℕ) (n : ℕ)
     (hz : stageCutoff B π V n ≤ z) :
-    (∀ j < n, Disjoint (B j).support (candidate hG.1 hG.2.1 hL q y).support) ∧
+    (∀ j < n, Disjoint (B j).support (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q y).support) ∧
       ∀ j < n, ∀ i ≤ j, ∀ v : List (Fin 𝔯), v.length ≤ V j →
-        (candidate hG.1 hG.2.1 hL q y).UnreadFullRank (π i) v :=
+        (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q y).UnreadFullRank (π i) v :=
   consequences_of_stageCutoff_le B π V n _
     (fun p hp => hz.trans (candidate_support_ge_of_goodPool hG hL q y p hp))
 

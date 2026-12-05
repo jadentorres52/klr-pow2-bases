@@ -58,13 +58,13 @@ noncomputable def candidate {τ θ : ℚ} {r : ℕ} {G : List ℕ}
     {L : SparseListSearch.CodeList} (hGM : G.length = Klr.SparseParameters.blockSize r)
     (hG : G.Nodup) (hL : L ∈ SparseListConstruction.construct 𝔭 τ θ r)
     (q : Fin L.length) (y : Fin r → ZMod 𝔭) :
-    (candidate hGM hG hL q y).rank = r := rfl
+    (candidate (𝔯 := 𝔯) hGM hG hL q y).rank = r := rfl
 
 theorem candidate_support_subset {τ θ : ℚ} {r : ℕ} {G : List ℕ}
     {L : SparseListSearch.CodeList} (hGM : G.length = Klr.SparseParameters.blockSize r)
     (hG : G.Nodup) (hL : L ∈ SparseListConstruction.construct 𝔭 τ θ r)
     (q : Fin L.length) (y : Fin r → ZMod 𝔭) :
-    (candidate hGM hG hL q y).support ⊆ G.toFinset := by
+    (candidate (𝔯 := 𝔯) hGM hG hL q y).support ⊆ G.toFinset := by
   rw [← poolLabel_image_univ G hGM]
   change (SparseListWeights.support (Klr.SparseParameters.blockSize r) (L.get q)).image
     (poolLabel G hGM) ⊆ _
@@ -78,7 +78,7 @@ theorem sums_lt_of_joint_score (s : ℕ → (Strategy 𝔯)) (H : ℕ → Set (�
     (n : ℕ) (C : (AffineBlock 𝔯 𝔭)) {ε : ℝ}
     (hscore : (∑ i : Fin (n + 1),
       (wagerCost (PrefixStage.law B n) (s i) C +
-        (2 : ℝ) ^ (∑ k : Fin n, (B k).rank) * lowDropCost (H i)ᶜ (s i) C)) < ε) :
+        (𝔭 : ℝ) ^ (∑ k : Fin n, (B k).rank) * lowDropCost (H i)ᶜ (s i) C)) < ε) :
     (∑ i : Fin (n + 1), wagerCost (PrefixStage.law B n) (s i) C) < ε ∧
       ∀ a ≤ n, (∑ i : Fin (n + 1),
         (PrefixStage.law B a).real (lowDropInput (s i) (H i) C)) < ε := by
@@ -103,7 +103,7 @@ theorem highMiss_sum_lt_of_goodPool (s : ℕ → (Strategy 𝔯)) (H : ℕ → S
     (hG : PoolConstruction.GoodPool (fun i => (s i).normalize.scan) H (n + 1) η z τ M G)
     (a : ℕ) (ha : a ≤ n) :
     (∑ i : Fin (n + 1), (PrefixStage.law B a).real (highMissInput (s i) (H i) G)) <
-      ((n + 1 : ℕ) : ℝ) * (2 : ℝ) ^ (∑ k : Fin n, (B k).rank) * η := by
+      ((n + 1 : ℕ) : ℝ) * (𝔭 : ℝ) ^ (∑ k : Fin n, (B k).rank) * η := by
   have hsum : (∑ i : Fin (n + 1), (uniformMeasure 𝔯).real (highPoolMiss (s i).normalize.scan (H i) G)) <
       ((n + 1 : ℕ) : ℝ) * η := by
     simpa only [highPoolMiss, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
@@ -112,16 +112,17 @@ theorem highMiss_sum_lt_of_goodPool (s : ℕ → (Strategy 𝔯)) (H : ℕ → S
         Finset.univ_nonempty (fun i _ => (hG.2.2.2 i i.isLt).1)
   calc
     _ ≤ ∑ i : Fin (n + 1),
-        (2 : ℝ) ^ (∑ k : Fin n, (B k).rank) *
+        (𝔭 : ℝ) ^ (∑ k : Fin n, (B k).rank) *
           (uniformMeasure 𝔯).real (highPoolMiss (s i).normalize.scan (H i) G) :=
       Finset.sum_le_sum fun i _ =>
         prefixLaw_observationReal_le B hdis n a ha (s i).normalize.scan _
           (measurableSet_highPoolMiss _ _ (hH i) G)
-    _ = (2 : ℝ) ^ (∑ k : Fin n, (B k).rank) *
+    _ = (𝔭 : ℝ) ^ (∑ k : Fin n, (B k).rank) *
         ∑ i : Fin (n + 1), (uniformMeasure 𝔯).real (highPoolMiss (s i).normalize.scan (H i) G) :=
       (Finset.mul_sum _ _ _).symm
-    _ < (2 : ℝ) ^ (∑ k : Fin n, (B k).rank) * (((n + 1 : ℕ) : ℝ) * η) :=
-      mul_lt_mul_of_pos_left hsum (by positivity)
+    _ < (𝔭 : ℝ) ^ (∑ k : Fin n, (B k).rank) * (((n + 1 : ℕ) : ℝ) * η) :=
+      mul_lt_mul_of_pos_left hsum
+        (pow_pos (by exact_mod_cast (Fact.out : 𝔭.Prime).pos) _)
     _ = _ := by ring
 
 /-- Pool sizes tend to infinity along the paper's rank parameter. -/
@@ -138,9 +139,9 @@ theorem eventual_candidates_of_pools (s : ℕ → (Strategy 𝔯))
     (hpool : PoolConstruction.ComputablePools (fun i => (s i).normalize.scan) H) :
     ∀ (B : ℕ → (AffineBlock 𝔯 𝔭)),
         Pairwise (fun i j => Disjoint (B i).support (B j).support) →
-        ∀ (n z : ℕ) (ε : ℝ), 0 < ε →
+        ∀ (n z : ℕ), (∀ k < n, ∀ p ∈ (B k).support, p < z) → ∀ (ε : ℝ), 0 < ε →
           ∃ η : ℚ, 0 < η ∧
-            ((n + 1 : ℕ) : ℝ) * (2 : ℝ) ^ (∑ k : Fin n, (B k).rank) *
+            ((n + 1 : ℕ) : ℝ) * (𝔭 : ℝ) ^ (∑ k : Fin n, (B k).rank) *
               ((η : ℝ) + η) < ε / 2 ∧
           ∃ τ : ℚ, 0 < τ ∧ τ < 1 / 4 ∧
           ∃ e : Nat.Partrec.Code, ∀ᶠ r : ℕ in atTop,
@@ -154,13 +155,13 @@ theorem eventual_candidates_of_pools (s : ℕ → (Strategy 𝔯))
                   (PrefixStage.law B a).real (highMissInput (s i) (H i) G)) < ε) ∧
                 ∀ y : Fin r → ZMod 𝔭,
                   (∑ i : Fin (n + 1), wagerCost (PrefixStage.law B n) (s i)
-                    (candidate hG.1 hG.2.1 hL q y)) < ε ∧
+                    (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q y)) < ε ∧
                   ∀ a ≤ n, (∑ i : Fin (n + 1), (PrefixStage.law B a).real
-                    (lowDropInput (s i) (H i) (candidate hG.1 hG.2.1 hL q y))) < ε := by
-  intro B hdis n z ε hε
-  let d : ℝ := (2 : ℝ) ^ (∑ k : Fin n, (B k).rank)
+                    (lowDropInput (s i) (H i) (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q y))) < ε := by
+  intro B hdis n z hz ε hε
+  let d : ℝ := (𝔭 : ℝ) ^ (∑ k : Fin n, (B k).rank)
   let c : ℝ := ((n + 1 : ℕ) : ℝ) * d
-  have hd : 0 < d := by dsimp [d]; positivity
+  have hd : 0 < d := pow_pos (by exact_mod_cast (Fact.out : 𝔭.Prime).pos) _
   have hc : 0 < c := by dsimp [c]; positivity
   obtain ⟨η, hη0, hηsmall⟩ := exists_rat_btwn (show (0 : ℝ) < ε / (4 * c) by positivity)
   have hη : (0 : ℚ) < η := by exact_mod_cast hη0
@@ -172,7 +173,7 @@ theorem eventual_candidates_of_pools (s : ℕ → (Strategy 𝔯))
   obtain ⟨τ, hτ, hτquarter, e, he⟩ := hpool (n + 1) (η : ℝ) hη0 z
   refine ⟨η, hη, hbudget, τ, hτ, hτquarter, e, ?_⟩
   have hpools := tendsto_blockSize_nat.eventually he
-  have hlists := SparseListConstruction.eventually_construct_good τ η hτ hη
+  have hlists := SparseListConstruction.eventually_construct_good (𝔭 := 𝔭) τ η hτ hη
   have hwager := StageWeights.eventually_family_supportWager_bound_lt (n + 1)
     (show 0 < ε / 2 by positivity)
   filter_upwards [hpools, hlists, hwager, eventually_ge_atTop 1] with r hpr hlr hwr hr
@@ -183,11 +184,14 @@ theorem eventual_candidates_of_pools (s : ℕ → (Strategy 𝔯))
     unfold Klr.SparseParameters.listSize Klr.SparseParameters.blockSize
     positivity
   let := PrefixStage.law_isProbabilityMeasure B hdis n
+  have hfair : StageWeights.FairOn (PrefixStage.law B n) G.toFinset :=
+    fairOn_prefixLaw B n G.toFinset fun k hk => Finset.disjoint_left.mpr fun p hp hpG =>
+      absurd (hG.2.2.1 p (List.mem_toFinset.mp hpG)) (not_le.mpr (hz k hk p hp))
   obtain ⟨q, hq⟩ := exists_candidate_joint_bound_of_goodPool (PrefixStage.law B n)
-    hgood hJ hη.le s H (fun i _ => hH i) (η : ℝ) hG (fun _ _ => 0) hd.le
+    hgood hJ hη.le s H (fun i _ => hH i) (η : ℝ) hG (fun _ _ => 0) hd.le hfair
   have hscore : (∑ i : Fin (n + 1),
-      (wagerCost (PrefixStage.law B n) (s i) (candidate hG.1 hG.2.1 hL q 0) +
-        d * lowDropCost (H i)ᶜ (s i) (candidate hG.1 hG.2.1 hL q 0))) < ε := by
+      (wagerCost (PrefixStage.law B n) (s i) (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q 0) +
+        d * lowDropCost (H i)ᶜ (s i) (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q 0))) < ε := by
     apply lt_of_le_of_lt hq
     rw [StageWeights.polynomial_supportWager_bound_eq]
     dsimp [c] at hbudget
@@ -209,9 +213,9 @@ theorem exists_fixed_partitions_eventual_candidates (s : ℕ → (Strategy 𝔯)
     ∃ H : ℕ → Set (ℕ → Fin 𝔯), (∀ i, MeasurableSet (H i)) ∧
       ∀ (B : ℕ → (AffineBlock 𝔯 𝔭)),
         Pairwise (fun i j => Disjoint (B i).support (B j).support) →
-        ∀ (n z : ℕ) (ε : ℝ), 0 < ε →
+        ∀ (n z : ℕ), (∀ k < n, ∀ p ∈ (B k).support, p < z) → ∀ (ε : ℝ), 0 < ε →
           ∃ η : ℚ, 0 < η ∧
-            ((n + 1 : ℕ) : ℝ) * (2 : ℝ) ^ (∑ k : Fin n, (B k).rank) *
+            ((n + 1 : ℕ) : ℝ) * (𝔭 : ℝ) ^ (∑ k : Fin n, (B k).rank) *
               ((η : ℝ) + η) < ε / 2 ∧
           ∃ τ : ℚ, 0 < τ ∧ τ < 1 / 4 ∧
           ∃ e : Nat.Partrec.Code, ∀ᶠ r : ℕ in atTop,
@@ -225,9 +229,9 @@ theorem exists_fixed_partitions_eventual_candidates (s : ℕ → (Strategy 𝔯)
                   (PrefixStage.law B a).real (highMissInput (s i) (H i) G)) < ε) ∧
                 ∀ y : Fin r → ZMod 𝔭,
                   (∑ i : Fin (n + 1), wagerCost (PrefixStage.law B n) (s i)
-                    (candidate hG.1 hG.2.1 hL q y)) < ε ∧
+                    (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q y)) < ε ∧
                   ∀ a ≤ n, (∑ i : Fin (n + 1), (PrefixStage.law B a).real
-                    (lowDropInput (s i) (H i) (candidate hG.1 hG.2.1 hL q y))) < ε := by
+                    (lowDropInput (s i) (H i) (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q y))) < ε := by
   obtain ⟨H, hH, hpool⟩ := PoolConstruction.exists_fixed_partitions_computable_pools
     (fun i => (s i).normalize.scan)
   refine ⟨H, hH, ?_⟩

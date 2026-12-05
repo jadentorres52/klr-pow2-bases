@@ -57,9 +57,9 @@ theorem eventual_candidates (s : ℕ → (Strategy 𝔯))
                   (PrefixStage.law B a).real (highMissInput (s i) (H i) G)) < ε) ∧
                 ∀ y : Fin r → ZMod 𝔭,
                   (∑ i : Fin (n + 1), wagerCost (PrefixStage.law B n) (s i)
-                    (candidate hG.1 hG.2.1 hL q y)) < ε ∧
+                    (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q y)) < ε ∧
                   ∀ a ≤ n, (∑ i : Fin (n + 1), (PrefixStage.law B a).real
-                    (lowDropInput (s i) (H i) (candidate hG.1 hG.2.1 hL q y))) < ε := by
+                    (lowDropInput (s i) (H i) (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q y))) < ε := by
   intro B hdis n z ε hε
   let d : ℝ := (2 : ℝ) ^ (∑ k : Fin n, (B k).rank)
   let c : ℝ := ((n + 1 : ℕ) : ℝ) * d
@@ -75,7 +75,7 @@ theorem eventual_candidates (s : ℕ → (Strategy 𝔯))
   obtain ⟨τ, hτ, hτquarter, e, he⟩ := hpool n (η : ℝ) hη0 z
   refine ⟨η, hη, hbudget, τ, hτ, hτquarter, e, ?_⟩
   have hpools := tendsto_blockSize_nat.eventually he
-  have hlists := SparseListConstruction.eventually_construct_good τ η hτ hη
+  have hlists := SparseListConstruction.eventually_construct_good (𝔭 := 𝔭) τ η hτ hη
   have hwager := StageWeights.eventually_family_supportWager_bound_lt (n + 1)
     (show 0 < ε / 2 by positivity)
   filter_upwards [hpools, hlists, hwager, eventually_ge_atTop 1] with r hpr hlr hwr hr
@@ -89,8 +89,8 @@ theorem eventual_candidates (s : ℕ → (Strategy 𝔯))
   obtain ⟨q, hq⟩ := exists_candidate_joint_bound_of_goodPool (PrefixStage.law B n)
     hgood hJ hη.le s H (fun i _ => hH i) (η : ℝ) hG (fun _ _ => 0) hd.le
   have hscore : (∑ i : Fin (n + 1),
-      (wagerCost (PrefixStage.law B n) (s i) (candidate hG.1 hG.2.1 hL q 0) +
-        d * lowDropCost (H i)ᶜ (s i) (candidate hG.1 hG.2.1 hL q 0))) < ε := by
+      (wagerCost (PrefixStage.law B n) (s i) (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q 0) +
+        d * lowDropCost (H i)ᶜ (s i) (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q 0))) < ε := by
     apply lt_of_le_of_lt hq
     rw [StageWeights.polynomial_supportWager_bound_eq]
     dsimp [c] at hbudget
@@ -120,7 +120,7 @@ theorem exists_prepared (s : ℕ → (Strategy 𝔯))
   have heR : (0 : ℝ) < error := by exact_mod_cast he
   obtain ⟨η, hη, _, τ, hτ, hτlt, poolProgram, heventually⟩ :=
     hstage old hold n z (error : ℝ) heR
-  obtain ⟨program, hprogram⟩ := StageReconstruction.exists_fixed_program
+  obtain ⟨program, hprogram⟩ := StageReconstruction.exists_fixed_program (𝔭 := 𝔭)
     (protectedRules s n) (StagePrefixCode.prefixHeader old n) poolProgram error τ η
   have hlength := Klr.StageProgramLength.eventually_programFor_stage_budget
     program (Klr.StageHorizon.adviceBound error (n + 1)) n
@@ -189,7 +189,7 @@ theorem exists_sequence (s : ℕ → (Strategy 𝔯))
       (∀ n, ∀ p ∈ (B n).support, A n p) ∧
       (∀ i, StageEstimates B (s i).normalize.scan
         (s i).wager V (H i) i) ∧
-      ∀ n : ℕ, ∃ (p : List (Fin 𝔯)) (c : AffineCode.Data),
+      ∀ n : ℕ, ∃ (p : List Bool) (c : AffineCode.Data),
         c ∈ AffineDescription.run p ∧ AffineCode.valid 𝔭 c = true ∧
           2 * p.length + n + 1 ≤ AffineCode.rank c ∧ AffineCode.event 𝔯 𝔭 c = (B n).event :=
   ConfinedStageRecursion.exists_sequence s H A (exists_step s H hH A hpool) hH

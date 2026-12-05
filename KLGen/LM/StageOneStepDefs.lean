@@ -53,7 +53,7 @@ structure Result (old : ℕ → (AffineBlock 𝔯 𝔭)) (n : ℕ) (rules : List
   block : (AffineBlock 𝔯 𝔭)
   horizon : ℕ
   code : AffineCode.Data
-  program : List (Fin 𝔯)
+  program : List Bool
   valid : AffineCode.valid 𝔭 code = true
   runs : code ∈ AffineDescription.run program
   code_rank : AffineCode.rank code = r
@@ -61,8 +61,8 @@ structure Result (old : ℕ → (AffineBlock 𝔯 𝔭)) (n : ℕ) (rules : List
   event_eq : AffineCode.event 𝔯 𝔭 code = block.event
   budget : 2 * program.length + level + 1 ≤ r
   support_subset : block.support ⊆ G.toFinset
-  represented : ∃ d : FiniteStageData.BlockData, FiniteStageData.valid d = true ∧
-    FiniteStageData.block d = block ∧ FiniteStageData.pool d = G
+  represented : ∃ d : FiniteStageData.BlockData, FiniteStageData.valid 𝔭 d = true ∧
+    FiniteStageData.block 𝔯 𝔭 d = block ∧ FiniteStageData.pool d = G
   finite_cost : (∫ X, StageHorizonChoice.objective block
     (fun i : Fin rules.length => (rules.get i).normalize.scan)
     (fun i : Fin rules.length => StageFiniteWager.normalizedWager (rules.get i)) horizon X
@@ -113,7 +113,7 @@ theorem high_noDrop_subset_highMiss (s : (Strategy 𝔯)) (H : Set (ℕ → Fin 
 theorem block_support_subset (G : List ℕ) (hG : G.Nodup) {m r : ℕ}
     (a : SparseListSearch.Entry) (ha : SparseListSearch.GoodEntry 𝔭 G.length m r a)
     (y : Fin r → ZMod 𝔭) :
-    (StageCandidate.block G.get hG.injective_get a ha y).support ⊆ G.toFinset := by
+    (StageCandidate.block (𝔯 := 𝔯) G.get hG.injective_get a ha y).support ⊆ G.toFinset := by
   intro p hp
   obtain ⟨j, _, rfl⟩ := Finset.mem_image.mp hp
   exact List.mem_toFinset.mpr (List.get_mem _ _)
@@ -122,13 +122,13 @@ theorem block_support_subset (G : List ℕ) (hG : G.Nodup) {m r : ℕ}
 def chosenBlock (rules : List (Strategy 𝔯)) (cs : List AffineCode.Data)
     (G : List ℕ) (hG : G.Nodup) {m r : ℕ} (a : SparseListSearch.Entry)
     (ha : SparseListSearch.GoodEntry 𝔭 G.length m r a) (V : ℕ) : (AffineBlock 𝔯 𝔭) :=
-  StageCandidate.block G.get hG.injective_get a ha
-    (SparseSearch.wordVector r (StageSyndromeObjective.chosen rules cs G a V))
+  StageCandidate.block (𝔯 := 𝔯) G.get hG.injective_get a ha
+    (SparseSearch.wordVector r (StageSyndromeObjective.chosen 𝔭 rules cs G a V))
 
 @[simp] theorem withSyndrome_block (G : List ℕ) (hG : G.Nodup) {m r : ℕ}
     (a : SparseListSearch.Entry) (ha : SparseListSearch.GoodEntry 𝔭 G.length m r a)
     (y z : Fin r → ZMod 𝔭) :
-    StageSyndrome.withSyndrome (StageCandidate.block G.get hG.injective_get a ha y) z =
-      StageCandidate.block G.get hG.injective_get a ha z := rfl
+    StageSyndrome.withSyndrome (StageCandidate.block (𝔯 := 𝔯) G.get hG.injective_get a ha y) z =
+      StageCandidate.block (𝔯 := 𝔯) G.get hG.injective_get a ha z := rfl
 
 end KLGen.StageOneStep

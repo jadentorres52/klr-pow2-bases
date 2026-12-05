@@ -13,9 +13,10 @@ identify its list indices and finite sums with the corresponding stage indices.
 
 namespace KLGen.StagePrepared
 
+open KLBase
 open scoped BigOperators
 
-variable {𝔯 𝔭 : ℕ} [NeZero 𝔯] [Fact (1 < 𝔯)] [Fact 𝔭.Prime] [Fact (𝔭 ∣ 𝔯)]
+variable {𝔯 : ℕ} [NeZero 𝔯] [Fact (1 < 𝔯)]
 
 @[simp] theorem get_protectedRules (s : ℕ → (Strategy 𝔯)) (n : ℕ)
     (i : Fin (protectedRules s n).length) :

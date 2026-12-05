@@ -19,6 +19,7 @@ noncomputable section
 
 namespace KLGen.StageRecursion
 
+open KLBase
 open scoped BigOperators
 
 variable {𝔯 𝔭 : ℕ} [NeZero 𝔯] [Fact (1 < 𝔯)] [Fact 𝔭.Prime] [Fact (𝔭 ∣ 𝔯)]
@@ -31,8 +32,9 @@ def emptyBlock : (AffineBlock 𝔯 𝔭) where
   fullRank := fun y => ⟨0, Subsingleton.elim _ y⟩
   syndrome := 0
 
-@[simp] theorem emptyBlock_support : emptyBlock.support = ∅ := rfl
+@[simp] theorem emptyBlock_support : (emptyBlock : AffineBlock 𝔯 𝔭).support = ∅ := rfl
 
+variable (𝔯 𝔭) in
 /-- Finite history with explicit harmless padding after its last stage. -/
 structure History (n : ℕ) where
   blocks : ℕ → (AffineBlock 𝔯 𝔭)
@@ -44,7 +46,7 @@ structure History (n : ℕ) where
 namespace History
 
 /-- The initial history has no blocks or protected horizons. -/
-def empty : History 0 where
+def empty : History 𝔯 𝔭 0 where
   blocks := fun _ => emptyBlock
   horizon := fun _ => 0
   disjoint := by intro i j hij; simp
@@ -55,17 +57,17 @@ variable {n : ℕ}
 
 /-- One finite contribution to the avoidance cutoff. At stage `j`, strategies
 `0, ..., j` must be protected through that stage's common horizon. -/
-def boundTerm (s : ℕ → (Strategy 𝔯)) (h : History n) (j : Fin n) : ℕ :=
+def boundTerm (s : ℕ → (Strategy 𝔯)) (h : History 𝔯 𝔭 n) (j : Fin n) : ℕ :=
   (h.blocks j.val).support.sup id +
     ∑ i : Fin (j.val + 1), HorizonAvoidance.queryBound (s i.val).normalize.scan
       (h.horizon j.val)
 
 /-- A strict bound for all old support coordinates, and an upper bound for
 all earlier protected all-branch query bounds. -/
-def cutoff (s : ℕ → (Strategy 𝔯)) (h : History n) : ℕ :=
+def cutoff (s : ℕ → (Strategy 𝔯)) (h : History 𝔯 𝔭 n) : ℕ :=
   (∑ j : Fin n, boundTerm s h j) + 1
 
-theorem support_lt_cutoff (s : ℕ → (Strategy 𝔯)) (h : History n)
+theorem support_lt_cutoff (s : ℕ → (Strategy 𝔯)) (h : History 𝔯 𝔭 n)
     (j : Fin n) {q : ℕ} (hq : q ∈ (h.blocks j.val).support) : q < cutoff s h := by
   have hs := Finset.le_sup (f := id) hq
   change q ≤ (h.blocks j.val).support.sup id at hs
@@ -74,7 +76,7 @@ theorem support_lt_cutoff (s : ℕ → (Strategy 𝔯)) (h : History n)
   unfold cutoff boundTerm at *
   omega
 
-theorem queryBound_le_cutoff (s : ℕ → (Strategy 𝔯)) (h : History n)
+theorem queryBound_le_cutoff (s : ℕ → (Strategy 𝔯)) (h : History 𝔯 𝔭 n)
     (j : Fin n) (i : ℕ) (hi : i ≤ j.val) :
     HorizonAvoidance.queryBound (s i).normalize.scan (h.horizon j.val) ≤ cutoff s h := by
   let f : Fin (j.val + 1) → ℕ := fun k =>
@@ -93,7 +95,7 @@ theorem queryBound_le_cutoff (s : ℕ → (Strategy 𝔯)) (h : History n)
 
 /-- A support above the cutoff is disjoint from every old block, including
 the empty padding. -/
-theorem disjoint_of_above (s : ℕ → (Strategy 𝔯)) (h : History n)
+theorem disjoint_of_above (s : ℕ → (Strategy 𝔯)) (h : History 𝔯 𝔭 n)
     (C : (AffineBlock 𝔯 𝔭)) (hC : ∀ q ∈ C.support, cutoff s h ≤ q) (j : ℕ) :
     Disjoint (h.blocks j).support C.support := by
   by_cases hj : j < n
@@ -104,8 +106,8 @@ theorem disjoint_of_above (s : ℕ → (Strategy 𝔯)) (h : History n)
     simp
 
 /-- Extend a finite history by its next block and common horizon. -/
-def extend (s : ℕ → (Strategy 𝔯)) (h : History n) (C : (AffineBlock 𝔯 𝔭)) (V : ℕ)
-    (hC : ∀ q ∈ C.support, cutoff s h ≤ q) : History (n + 1) where
+def extend (s : ℕ → (Strategy 𝔯)) (h : History 𝔯 𝔭 n) (C : (AffineBlock 𝔯 𝔭)) (V : ℕ)
+    (hC : ∀ q ∈ C.support, cutoff s h ≤ q) : History 𝔯 𝔭 (n + 1) where
   blocks := Function.update h.blocks n C
   horizon := Function.update h.horizon n V
   disjoint := by
@@ -129,20 +131,20 @@ def extend (s : ℕ → (Strategy 𝔯)) (h : History n) (C : (AffineBlock 𝔯 
     rw [Function.update_of_ne (by omega : k ≠ n)]
     exact h.horizon_tail k (by omega)
 
-@[simp] theorem extend_blocks_self (s : ℕ → (Strategy 𝔯)) (h : History n)
+@[simp] theorem extend_blocks_self (s : ℕ → (Strategy 𝔯)) (h : History 𝔯 𝔭 n)
     (C : (AffineBlock 𝔯 𝔭)) (V : ℕ) (hC : ∀ q ∈ C.support, cutoff s h ≤ q) :
     (extend s h C V hC).blocks n = C := Function.update_self _ _ _
 
-@[simp] theorem extend_horizon_self (s : ℕ → (Strategy 𝔯)) (h : History n)
+@[simp] theorem extend_horizon_self (s : ℕ → (Strategy 𝔯)) (h : History 𝔯 𝔭 n)
     (C : (AffineBlock 𝔯 𝔭)) (V : ℕ) (hC : ∀ q ∈ C.support, cutoff s h ≤ q) :
     (extend s h C V hC).horizon n = V := Function.update_self _ _ _
 
-theorem extend_blocks_of_lt (s : ℕ → (Strategy 𝔯)) (h : History n)
+theorem extend_blocks_of_lt (s : ℕ → (Strategy 𝔯)) (h : History 𝔯 𝔭 n)
     (C : (AffineBlock 𝔯 𝔭)) (V : ℕ) (hC : ∀ q ∈ C.support, cutoff s h ≤ q)
     {j : ℕ} (hj : j < n) : (extend s h C V hC).blocks j = h.blocks j :=
   Function.update_of_ne (Nat.ne_of_lt hj) _ _
 
-theorem extend_horizon_of_lt (s : ℕ → (Strategy 𝔯)) (h : History n)
+theorem extend_horizon_of_lt (s : ℕ → (Strategy 𝔯)) (h : History 𝔯 𝔭 n)
     (C : (AffineBlock 𝔯 𝔭)) (V : ℕ) (hC : ∀ q ∈ C.support, cutoff s h ≤ q)
     {j : ℕ} (hj : j < n) : (extend s h C V hC).horizon j = h.horizon j :=
   Function.update_of_ne (Nat.ne_of_lt hj) _ _

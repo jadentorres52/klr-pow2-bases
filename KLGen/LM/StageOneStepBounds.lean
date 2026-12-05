@@ -38,18 +38,18 @@ theorem cost_lt_of_computed_horizon
     (G : List ℕ) (hG : G.Nodup) {m r : ℕ} (a : Entry)
     (ha : GoodEntry 𝔭 G.length m r a)
     (hnew : ∀ k < n, Disjoint (old k).support
-      (block G.get hG.injective_get a ha 0).support)
+      (block (𝔯 := 𝔯) G.get hG.injective_get a ha 0).support)
     {error : ℚ}
     (hwager : (∑ i : Fin rules.length, StageChoice.wagerCost (PrefixStage.law old n)
-      (rules.get i) (block G.get hG.injective_get a ha 0)) < (error : ℝ))
+      (rules.get i) (block (𝔯 := 𝔯) G.get hG.injective_get a ha 0)) < (error : ℝ))
     (V : ℕ)
     (hpartial : StageRankLimit.partialMass (PrefixStage.law old n)
-      (block G.get hG.injective_get a ha 0)
+      (block (𝔯 := 𝔯) G.get hG.injective_get a ha 0)
       (fun i : Fin rules.length => (rules.get i).normalize.scan) V < 3 * (error : ℝ)) :
-    (StageSyndromeObjective.cost rules cs G a V
-      (StageSyndromeObjective.chosen rules cs G a V) : ℝ) < 4 * (error : ℝ) := by
-  let C₀ := block G.get hG.injective_get a ha 0
-  let y := SparseSearch.wordVector r (StageSyndromeObjective.chosen rules cs G a V)
+    (StageSyndromeObjective.cost 𝔭 rules cs G a V
+      (StageSyndromeObjective.chosen 𝔭 rules cs G a V) : ℝ) < 4 * (error : ℝ) := by
+  let C₀ : AffineBlock 𝔯 𝔭 := block (𝔯 := 𝔯) G.get hG.injective_get a ha 0
+  let y := SparseSearch.wordVector (𝔭 := 𝔭) r (StageSyndromeObjective.chosen 𝔭 rules cs G a V)
   let π (i : Fin rules.length) := (rules.get i).normalize.scan
   let h (i : Fin rules.length) := StageFiniteWager.normalizedWager (rules.get i)
   have hmin : ∀ z : Fin C₀.rank → ZMod 𝔭,
@@ -72,7 +72,7 @@ theorem cost_lt_of_computed_horizon
     (fun i => StageFiniteWager.normalizedWager_abs_le_half (rules.get i))
     (error : ℝ) hw hpartial y hmin
   rw [StageSyndromeObjective.cost_eq_integral rules cs G hG a ha V
-    (StageSyndromeObjective.chosen rules cs G a V) 0]
+    (StageSyndromeObjective.chosen 𝔭 rules cs G a V) 0]
   simpa only [C₀, π, h, y, StageHorizonChoice.law, hcs, PrefixStage.law,
     withSyndrome_block G hG a ha 0] using hb
 
@@ -89,25 +89,25 @@ theorem bounds_of_computed_horizon
     (G : List ℕ) (hG : G.Nodup) {m r : ℕ} (hr : 0 < r)
     (a : Entry) (ha : GoodEntry 𝔭 G.length m r a)
     (hnew : ∀ k < n, Disjoint (old k).support
-      (block G.get hG.injective_get a ha 0).support)
+      (block (𝔯 := 𝔯) G.get hG.injective_get a ha 0).support)
     {error : ℚ}
     (hwager : (∑ i : Fin rules.length, StageChoice.wagerCost (PrefixStage.law old n)
-      (rules.get i) (block G.get hG.injective_get a ha 0)) < (error : ℝ))
+      (rules.get i) (block (𝔯 := 𝔯) G.get hG.injective_get a ha 0)) < (error : ℝ))
     (hhigh : (∑ i : Fin rules.length, (PrefixStage.law old n).real
       (StagePreHorizon.highMissInput (rules.get i) (H i) G)) < (error : ℝ))
     (hlow : ∀ k ≤ n, (∑ i : Fin rules.length, (PrefixStage.law old k).real
       (StagePreHorizon.lowDropInput (rules.get i) (H i)
-        (block G.get hG.injective_get a ha 0))) < (error : ℝ))
+        (block (𝔯 := 𝔯) G.get hG.injective_get a ha 0))) < (error : ℝ))
     (V : ℕ)
     (hpartial : StageRankLimit.partialMass (PrefixStage.law old n)
-      (block G.get hG.injective_get a ha 0)
+      (block (𝔯 := 𝔯) G.get hG.injective_get a ha 0)
       (fun i : Fin rules.length => (rules.get i).normalize.scan) V < 3 * (error : ℝ))
     (htail : (∑ i : Fin rules.length, (PrefixStage.law old n).real
-      (StoppingTranscript.rankDropTailEvent (block G.get hG.injective_get a ha 0)
+      (StoppingTranscript.rankDropTailEvent (block (𝔯 := 𝔯) G.get hG.injective_get a ha 0)
         (rules.get i).normalize.scan V)) < 2 * (error : ℝ)) :
     Bounds old n rules H error (chosenBlock rules cs G hG a ha V) V := by
-  let C₀ := block G.get hG.injective_get a ha 0
-  let y := SparseSearch.wordVector r (StageSyndromeObjective.chosen rules cs G a V)
+  let C₀ : AffineBlock 𝔯 𝔭 := block (𝔯 := 𝔯) G.get hG.injective_get a ha 0
+  let y := SparseSearch.wordVector (𝔭 := 𝔭) r (StageSyndromeObjective.chosen 𝔭 rules cs G a V)
   let π (i : Fin rules.length) := (rules.get i).normalize.scan
   let h (i : Fin rules.length) := StageFiniteWager.normalizedWager (rules.get i)
   have hmin : ∀ z : Fin C₀.rank → ZMod 𝔭,

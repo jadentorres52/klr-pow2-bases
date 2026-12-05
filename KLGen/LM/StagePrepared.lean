@@ -57,7 +57,7 @@ structure Prepared (s : ℕ → (Strategy 𝔯)) (H : ℕ → Set (ℕ → Fin �
   index_lt : index.val < rank ^ 24
   program_correct : ∀ r q b,
     AffineDescription.run (AffineDescription.programFor program (Nat.pair r (Nat.pair q b))) =
-      StageReconstruction.run (protectedRules s n) (StagePrefixCode.prefixHeader old n)
+      StageReconstruction.run 𝔭 (protectedRules s n) (StagePrefixCode.prefixHeader old n)
         poolProgram error density listError (r, (q, b))
   program_budget : ∀ b, b ≤ Klr.StageHorizon.adviceBound error (n + 1) →
     2 * (AffineDescription.programFor program (Nat.pair rank (Nat.pair index.val b))).length +
@@ -66,10 +66,10 @@ structure Prepared (s : ℕ → (Strategy 𝔯)) (H : ℕ → Set (ℕ → Fin �
     (PrefixStage.law old a).real (StagePreHorizon.highMissInput (s i) (H i) pool)) < error
   scores : ∀ y : Fin rank → ZMod 𝔭,
     (∑ i : Fin (n + 1), StageChoice.wagerCost (PrefixStage.law old n) (s i)
-      (StagePreHorizon.candidate goodPool.1 goodPool.2.1 list_eval index y)) < error ∧
+      (StagePreHorizon.candidate (𝔯 := 𝔯) goodPool.1 goodPool.2.1 list_eval index y)) < error ∧
     ∀ a ≤ n, (∑ i : Fin (n + 1), (PrefixStage.law old a).real
       (StagePreHorizon.lowDropInput (s i) (H i)
-        (StagePreHorizon.candidate goodPool.1 goodPool.2.1 list_eval index y))) < error
+        (StagePreHorizon.candidate (𝔯 := 𝔯) goodPool.1 goodPool.2.1 list_eval index y))) < error
 
 /-- The entire finite-stage preparation exists without an effectiveness
 assumption on the infinite sequence of stages or the enumeration of strategies. -/
@@ -78,14 +78,14 @@ theorem prepared_of_pools (s : ℕ → (Strategy 𝔯))
     (hpool : PoolConstruction.ComputablePools (fun i => (s i).normalize.scan) H) :
     ∀ (old : ℕ → (AffineBlock 𝔯 𝔭)),
         Pairwise (fun i j => Disjoint (old i).support (old j).support) →
-        ∀ (n z : ℕ) (error : ℚ), 0 < error →
+        ∀ (n z : ℕ), (∀ k < n, ∀ p ∈ (old k).support, p < z) → ∀ (error : ℚ), 0 < error →
           Nonempty (Prepared s H old n z error) := by
-  have hstage := StagePreHorizon.eventual_candidates_of_pools s H hH hpool
-  intro old hold n z error he
+  have hstage := StagePreHorizon.eventual_candidates_of_pools (𝔭 := 𝔭) s H hH hpool
+  intro old hold n z hz error he
   have heR : (0 : ℝ) < error := by exact_mod_cast he
   obtain ⟨η, hη, _, τ, hτ, hτlt, poolProgram, heventually⟩ :=
-    hstage old hold n z (error : ℝ) heR
-  obtain ⟨program, hprogram⟩ := StageReconstruction.exists_fixed_program
+    hstage old hold n z hz (error : ℝ) heR
+  obtain ⟨program, hprogram⟩ := StageReconstruction.exists_fixed_program (𝔭 := 𝔭)
     (protectedRules s n) (StagePrefixCode.prefixHeader old n) poolProgram error τ η
   have hlength := Klr.StageProgramLength.eventually_programFor_stage_budget
     program (Klr.StageHorizon.adviceBound error (n + 1)) n
@@ -118,7 +118,7 @@ theorem exists_fixed_partitions_prepared (s : ℕ → (Strategy 𝔯)) :
     ∃ H : ℕ → Set (ℕ → Fin 𝔯), (∀ i, MeasurableSet (H i)) ∧
       ∀ (old : ℕ → (AffineBlock 𝔯 𝔭)),
         Pairwise (fun i j => Disjoint (old i).support (old j).support) →
-        ∀ (n z : ℕ) (error : ℚ), 0 < error →
+        ∀ (n z : ℕ), (∀ k < n, ∀ p ∈ (old k).support, p < z) → ∀ (error : ℚ), 0 < error →
           Nonempty (Prepared s H old n z error) := by
   obtain ⟨H, hH, hpool⟩ := PoolConstruction.exists_fixed_partitions_computable_pools
     (fun i => (s i).normalize.scan)
