@@ -199,12 +199,14 @@ theorem exists_separating_of_steps (hs : Function.Surjective s)
     (hH : ∀ i, MeasurableSet (H i)) :
     ∃ X : (ℕ → Fin 𝔯), KLRandom 𝔯 X ∧ ¬MLRandom 𝔯 X := by
   obtain ⟨B, V, hdis, hest, hprogram⟩ := exists_sequence s H hstep hH
-  apply exists_separating_of_stage_estimates_and_exact_affine_programs B hdis V
-  · intro t
+  have hkl := ae_klRandom_of_stage_estimates B hdis V (fun t => by
     obtain ⟨i, rfl⟩ := hs t
-    exact ⟨H i, i, hest i⟩
-  · intro n
+    exact ⟨H i, i, hest i⟩)
+  have hboth : ∀ᵐ X ∂BlockProduct.law B hdis, KLRandom 𝔯 X ∧ ¬MLRandom 𝔯 X := by
+    filter_upwards [hkl, BlockProduct.ae_all_blocks B hdis] with X hX hblocks
+    refine ⟨hX, AffineDescription.not_mlRandom_of_programs (𝔭 := 𝔭) fun n => ?_⟩
     obtain ⟨p, c, hp, hc, hb, he⟩ := hprogram n
-    exact ⟨n, p, c, hp, hc, hb, he⟩
+    exact ⟨p, c, hp, hc, hb, he ▸ hblocks n⟩
+  exact hboth.exists
 
 end KLGen.StageRecursion

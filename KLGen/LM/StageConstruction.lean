@@ -40,7 +40,7 @@ theorem exists_step_of_pools (s : ℕ → (Strategy 𝔯))
     have hle : p ≤ (PrefixStage.prefixSupport old n).sup id :=
       Finset.le_sup (f := id) hmem
     exact lt_of_lt_of_le (Nat.lt_succ_of_le hle) (le_max_right _ _)
-  obtain ⟨P⟩ := StagePrepared.prepared_of_pools s H hH hpool old hold n z' error he
+  obtain ⟨P⟩ := StagePrepared.prepared_of_pools s H hH hpool old hold n z' hz error he
   obtain ⟨C, V, hstep⟩ := P.to_step hold he hz
   refine ⟨C, V, { hstep with above := ?_ }⟩
   intro p hp
@@ -72,8 +72,8 @@ theorem exists_sequence (s : ℕ → (Strategy 𝔯)) :
       ∀ n : ℕ, ∃ (p : List Bool) (c : AffineCode.Data),
         c ∈ AffineDescription.run p ∧ AffineCode.valid 𝔭 c = true ∧
           2 * p.length + n + 1 ≤ AffineCode.rank c ∧ AffineCode.event 𝔯 𝔭 c = (B n).event := by
-  obtain ⟨H, hH, hstep⟩ := exists_fixed_partitions_steps s
-  obtain ⟨B, V, hdis, hest, hprogram⟩ := StageRecursion.exists_sequence s H hstep hH
+  obtain ⟨H, hH, hstep⟩ := exists_fixed_partitions_steps (𝔭 := 𝔭) s
+  obtain ⟨B, V, hdis, hest, hprogram⟩ := StageRecursion.exists_sequence (𝔭 := 𝔭) s H hstep hH
   exact ⟨H, B, V, hH, hdis, hest, hprogram⟩
 
 end KLGen.StageConstruction

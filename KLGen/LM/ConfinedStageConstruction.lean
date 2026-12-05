@@ -40,9 +40,9 @@ theorem eventual_candidates (s : ℕ → (Strategy 𝔯))
     (A : ℕ → ℕ → Prop) (hpool : PoolSupply s H A) :
       ∀ (B : ℕ → (AffineBlock 𝔯 𝔭)),
         Pairwise (fun i j => Disjoint (B i).support (B j).support) →
-        ∀ (n z : ℕ) (ε : ℝ), 0 < ε →
+        ∀ (n z : ℕ), (∀ k < n, ∀ p ∈ (B k).support, p < z) → ∀ (ε : ℝ), 0 < ε →
           ∃ η : ℚ, 0 < η ∧
-            ((n + 1 : ℕ) : ℝ) * (2 : ℝ) ^ (∑ k : Fin n, (B k).rank) *
+            ((n + 1 : ℕ) : ℝ) * (𝔭 : ℝ) ^ (∑ k : Fin n, (B k).rank) *
               ((η : ℝ) + η) < ε / 2 ∧
           ∃ τ : ℚ, 0 < τ ∧ τ < 1 / 4 ∧
           ∃ e : Nat.Partrec.Code, ∀ᶠ r : ℕ in atTop,
@@ -60,10 +60,10 @@ theorem eventual_candidates (s : ℕ → (Strategy 𝔯))
                     (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q y)) < ε ∧
                   ∀ a ≤ n, (∑ i : Fin (n + 1), (PrefixStage.law B a).real
                     (lowDropInput (s i) (H i) (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q y))) < ε := by
-  intro B hdis n z ε hε
-  let d : ℝ := (2 : ℝ) ^ (∑ k : Fin n, (B k).rank)
+  intro B hdis n z hz ε hε
+  let d : ℝ := (𝔭 : ℝ) ^ (∑ k : Fin n, (B k).rank)
   let c : ℝ := ((n + 1 : ℕ) : ℝ) * d
-  have hd : 0 < d := by dsimp [d]; positivity
+  have hd : 0 < d := pow_pos (by exact_mod_cast (Fact.out : 𝔭.Prime).pos) _
   have hc : 0 < c := by dsimp [c]; positivity
   obtain ⟨η, hη0, hηsmall⟩ := exists_rat_btwn (show (0 : ℝ) < ε / (4 * c) by positivity)
   have hη : (0 : ℚ) < η := by exact_mod_cast hη0
@@ -86,8 +86,11 @@ theorem eventual_candidates (s : ℕ → (Strategy 𝔯))
     unfold Klr.SparseParameters.listSize Klr.SparseParameters.blockSize
     positivity
   let := PrefixStage.law_isProbabilityMeasure B hdis n
+  have hfair : StageWeights.FairOn (PrefixStage.law B n) G.toFinset :=
+    fairOn_prefixLaw B n G.toFinset fun k hk => Finset.disjoint_left.mpr fun p hp hpG =>
+      absurd (hG.2.2.1 p (List.mem_toFinset.mp hpG)) (not_le.mpr (hz k hk p hp))
   obtain ⟨q, hq⟩ := exists_candidate_joint_bound_of_goodPool (PrefixStage.law B n)
-    hgood hJ hη.le s H (fun i _ => hH i) (η : ℝ) hG (fun _ _ => 0) hd.le
+    hgood hJ hη.le s H (fun i _ => hH i) (η : ℝ) hG (fun _ _ => 0) hd.le hfair
   have hscore : (∑ i : Fin (n + 1),
       (wagerCost (PrefixStage.law B n) (s i) (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q 0) +
         d * lowDropCost (H i)ᶜ (s i) (candidate (𝔯 := 𝔯) hG.1 hG.2.1 hL q 0))) < ε := by
@@ -113,13 +116,13 @@ theorem exists_prepared (s : ℕ → (Strategy 𝔯))
     (A : ℕ → ℕ → Prop) (hpool : PoolSupply s H A) :
       ∀ (old : ℕ → (AffineBlock 𝔯 𝔭)),
         Pairwise (fun i j => Disjoint (old i).support (old j).support) →
-        ∀ (n z : ℕ) (error : ℚ), 0 < error →
+        ∀ (n z : ℕ), (∀ k < n, ∀ p ∈ (old k).support, p < z) → ∀ (error : ℚ), 0 < error →
           ∃ P : Prepared s H old n z error, ∀ b ∈ P.pool, A n b := by
-  have hstage := eventual_candidates s H hH A hpool
-  intro old hold n z error he
+  have hstage := eventual_candidates (𝔭 := 𝔭) s H hH A hpool
+  intro old hold n z hz error he
   have heR : (0 : ℝ) < error := by exact_mod_cast he
   obtain ⟨η, hη, _, τ, hτ, hτlt, poolProgram, heventually⟩ :=
-    hstage old hold n z (error : ℝ) heR
+    hstage old hold n z hz (error : ℝ) heR
   obtain ⟨program, hprogram⟩ := StageReconstruction.exists_fixed_program (𝔭 := 𝔭)
     (protectedRules s n) (StagePrefixCode.prefixHeader old n) poolProgram error τ η
   have hlength := Klr.StageProgramLength.eventually_programFor_stage_budget
@@ -168,7 +171,7 @@ theorem exists_step (s : ℕ → (Strategy 𝔯))
     have hle : p ≤ (PrefixStage.prefixSupport old n).sup id :=
       Finset.le_sup (f := id) hmem
     exact lt_of_lt_of_le (Nat.lt_succ_of_le hle) (le_max_right _ _)
-  obtain ⟨P, hPA⟩ := exists_prepared s H hH A hpool old hold n z'
+  obtain ⟨P, hPA⟩ := exists_prepared s H hH A hpool old hold n z' hz
     (Klr.StageErrorBudget.rational n) (Klr.StageErrorBudget.rational_pos n)
   obtain ⟨R⟩ := StageOneStep.result_of_prepared s H old hold n z'
     (Klr.StageErrorBudget.rational_pos n) P hz
@@ -192,6 +195,6 @@ theorem exists_sequence (s : ℕ → (Strategy 𝔯))
       ∀ n : ℕ, ∃ (p : List Bool) (c : AffineCode.Data),
         c ∈ AffineDescription.run p ∧ AffineCode.valid 𝔭 c = true ∧
           2 * p.length + n + 1 ≤ AffineCode.rank c ∧ AffineCode.event 𝔯 𝔭 c = (B n).event :=
-  ConfinedStageRecursion.exists_sequence s H A (exists_step s H hH A hpool) hH
+  ConfinedStageRecursion.exists_sequence s H A (exists_step (𝔭 := 𝔭) s H hH A hpool) hH
 
 end KLGen.ConfinedStageConstruction

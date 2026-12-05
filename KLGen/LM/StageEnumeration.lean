@@ -14,6 +14,10 @@ effective enumeration of all total programs is claimed or used.
 
 namespace KLGen.StageEnumeration
 
+open KLBase
+
+variable {𝔯 : ℕ}
+
 /-- A strategy which scans in order and never changes its unit capital. -/
 def idle : (Strategy 𝔯) where
   scan := (monotoneScan 𝔯)
@@ -21,7 +25,7 @@ def idle : (Strategy 𝔯) where
     value := fun _ => 1
     initial := rfl
     nonneg := fun _ => by norm_num
-    fair := fun _ => by norm_num }
+    fair := fun _ => by simp }
   computable_capital := by
     refine ⟨fun _ _ => 1, Computable.const ((1 : ℚ).num, (1 : ℚ).den), ?_⟩
     intro v n
