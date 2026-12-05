@@ -14,3 +14,4 @@ public import KLGen.BlockScheduler
 public import KLGen.BlockSplitting
 public import KLGen.ResidueConstruction
 public import KLGen.Main
+public import KLGen.Separation
