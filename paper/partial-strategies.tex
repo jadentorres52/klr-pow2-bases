@@ -1,0 +1,133 @@
+% Section to be inserted into klr-pow2-bases.tex after Section "Sanity checks of the
+% definitions" (it uses the macros \words, \seqs, \KL, \N, \lean of that file).
+% Bibliography entries to add: MerkleJSL, Rute (see the end of this file).
+
+\section{Partial strategies}\label{sec:partial}
+
+Definition~\ref{def:strategy} uses total strategies. Merkle, Miller, Nies, Reimann
+and Stephan~\cite[Section~2]{MMNRS} define KL randomness with partial computable
+strategies and remark that, by a result of Merkle~\cite{MerkleJSL}, the notion does
+not change if only total strategies are allowed; Miller and Nies~\cite[after
+Definition~6.1]{MN} state that every partial test can be replaced by two total ones,
+one of which succeeds wherever the partial test does~\cite{Merkle03}. The argument
+splits the bets according to the parity of the position read~\cite[Remark~1.7.7]{Bienvenu};
+see also~\cite[Section~9.1]{Rute}. For binary programs with rational wagers it is
+formalized in~\cite{klr}. We prove the equivalence for every finite alphabet and for
+real-valued capital, and conclude that Theorem~\ref{thm:main} holds for partial
+strategies.
+
+\begin{definition}[Partial strategies over $\lbrack q\rbrack$]\label{def:partial}
+A \emph{partial scan rule} is a partial computable function
+$\pi\colon\words{q}\rightharpoonup\N$ such that $\pi(\sigma\restriction m)\ne\pi(\sigma)$
+whenever $m<|\sigma|$ and both values are defined. Run on $Y$, its transcript is
+$\sigma_0=\varepsilon$ and $\sigma_{t+1}=\sigma_t\,Y(\pi(\sigma_t))$, undefined from the
+first $t$ with $\pi(\sigma_t)$ undefined on. A \emph{partial strategy} is a triple
+$(\pi,d,r)$ of a partial scan rule, a capital process $d$, and a partial computable
+$r\colon\words{q}\times\N\rightharpoonup\Q$ with $|r(\sigma,n)-d(\sigma)|\le2^{-n}$
+whenever $r(\sigma,n)$ is defined. It is \emph{defined at} $\sigma$ if $\pi(\sigma)$ and
+all $r(\sigma e,n)$ ($e<q$, $n\in\N$) are defined, that is, if the next position and the
+bet placed on it are computable. It \emph{succeeds} on $Y$ if it is defined at every
+$\sigma_t$ and $\sup_td(\sigma_t)=\infty$. We write $\mathrm{PKL}_q(Y)$ if no partial
+strategy succeeds on $Y$.
+\end{definition}
+
+For $q=2$ the definedness condition is the definedness of the scan rule and the stake
+function of~\cite{MMNRS}; a strategy that is undefined at some history along $Y$ fails
+on $Y$. Every total strategy is a partial one, with the same transcripts and capital, so
+$\mathrm{PKL}_q(Y)$ implies $\KL_q(Y)$.
+
+\begin{theorem}\label{thm:partial}
+For every $q\ge1$ and $Y\in\seqs q$, $\mathrm{PKL}_q(Y)\iff\KL_q(Y)$.
+\end{theorem}
+
+\begin{corollary}\label{cor:partial-main}
+Theorem~\ref{thm:main} and Corollary~\ref{cor:4-8} hold with $\mathrm{PKL}$ in place of
+$\KL$.
+\end{corollary}
+
+\begin{proof}[Proof of Theorem~\ref{thm:partial}]
+Let $s=(\pi,d,r)$ succeed on $Y$; we build total strategies $T_0,T_1$, one of which
+succeeds on $Y$. Fix programs for $\pi$ and $r$ and write $\pi^t,r^t$ for their runs
+bounded by $t$ steps. Put $w=(d+1)/2$; it is a capital process up to the initial value,
+and $w\ge\frac12$.
+
+\emph{The scheduler $T_b$.} Its state after a history is a simulated history $\sigma$,
+the finite set $A$ of pairs (position, digit) read so far, and a budget $t$. Let
+$m=|\sigma|+4$. Call the state ready if $\pi^t(\sigma)=p$ and every $r^t(\sigma e,m)$,
+$e<q$, is defined.
+\begin{itemize}
+\item If the state is not ready, $T_b$ reads the \emph{filler} $f(A)$, a position of
+  parity $1-b$ larger than every position in $A$, without betting, and sets $t:=t+1$.
+\item If it is ready and $p$ is not in $A$, $T_b$ reads $p$, appends the digit read to
+  $\sigma$ and sets $t:=0$. It bets only if $p\equiv b\pmod2$: with
+  $\ell_e=\max\bigl(\tfrac{r^t(\sigma e,m)+1}2-2^{-m},0\bigr)$, the capital is multiplied
+  by $q\ell_e/\sum_{e'}\ell_{e'}$ if the digit is $e$.
+\item If it is ready and $(p,x)\in A$, $T_b$ reads $f(A)$ without betting, appends $x$ to
+  $\sigma$ and sets $t:=0$.
+\end{itemize}
+$T_b$ is total and primitive recursive, reads a position not in $A$ at every step, and
+its capital is rational, nonnegative and fair, whether or not $\pi$ and $r$ halt.
+
+\emph{The bet.} If $|r(\sigma e,m)-d(\sigma e)|\le2^{-m}$ for all $e$, then
+$w(\sigma e)-2\cdot2^{-m}\le\ell_e\le w(\sigma e)$, hence $0<\sum\ell\le\sum_ew(\sigma e)
+=q\,w(\sigma)$, and, using $w(\sigma e)\ge\frac12$,
+\[
+\frac{q\,\ell_e}{\sum\ell}\ \ge\ \frac{\ell_e}{w(\sigma)}\ \ge\
+\frac{w(\sigma e)-2^{1-m}}{w(\sigma)}\ \ge\
+\frac{w(\sigma e)}{w(\sigma)}\bigl(1-2^{-(|\sigma|+2)}\bigr).
+\]
+
+\emph{Simulation.} Let $\sigma_k$ be the transcript of $s$ on $Y$ and
+$p_k=\pi(\sigma_k)$. Along the run of $T_b$ on $Y$: every digit in $A$ is the digit of
+$Y$ at its position; the simulated history is always some $\sigma_k$; and every position
+in $A$ is a filler or some $p_j$ with $j<k$. Since $p_k\ne p_j$ for $j<k$ and fillers have
+parity $1-b$, a position $p_k\equiv b$ is never in $A$ when it is reached, so $T_b$ bets on
+it. Since $s$ is defined at $\sigma_k$, the state with simulated history $\sigma_k$
+becomes ready after finitely many filler reads, and then the simulated history becomes
+$\sigma_{k+1}$. With
+$P_b(k)=\prod_{j<k,\ p_j\equiv b}w(\sigma_{j+1})/w(\sigma_j)$ it follows by induction that
+when $T_b$ reaches $\sigma_k$ its capital is at least
+$P_b(k)\bigl(\tfrac12+2^{-(k+1)}\bigr)$, using
+$(\tfrac12+2x)(1-x)\ge\tfrac12+x$ for $x=2^{-(k+2)}\le\frac14$.
+
+\emph{Success.} $P_0(k)P_1(k)=w(\sigma_k)=(d(\sigma_k)+1)/2$ is unbounded, so $P_b$ is
+unbounded for some $b$, and then the capital of $T_b$ is unbounded on $Y$.
+\end{proof}
+
+The implication $\ML_q\Rightarrow\mathrm{PKL}_q$ also has a direct proof: a partial scan
+reaches a fixed history $\sigma$ only on inputs that agree with $\sigma$ at $|\sigma|$
+distinct positions, so Ville's inequality holds for partial scans
+($\lambda_q\{Y:\exists t\ d(\sigma_t)>2^m\}\le2^{-m}$, the supremum taken over the defined
+part of the transcript), and halting approximations of $d$ give a Martin-L\"of test. We
+formalized it as an independent check of Definition~\ref{def:partial}, together with:
+computable sequences are not $\mathrm{PKL}_q$ for $q\ge2$; and for computable $Y$ there is
+a partial strategy succeeding on $Y$ whose scan rule diverges on some history.
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+Result & Lean declaration (namespace \lean{KLBase})\\
+\midrule
+Definition~\ref{def:partial} & \lean{PartialScanRule}, \lean{PartialStrategy},
+  \lean{PartialKLRandom} (file \lean{StatementPartial})\\
+Theorem~\ref{thm:partial} & \lean{partialKLRandom\_iff\_klRandom},
+  \lean{partialTotalStatement}, \lean{binaryPartialTotalStatement}\\
+Corollary~\ref{cor:partial-main} & \lean{mainStatementPartial}\\
+Scheduler & \lean{Totalize.strategy}, \lean{Totalize.exists\_strategy\_succeeds}\\
+Bet bound & \lean{Totalize.ratio\_le\_gain}\\
+Ville for partial scans & \lean{PartialScanRule.measure\_exceeds\_pow\_le}\\
+Sanity checks & \lean{Strategy.toPartial\_succeeds\_iff}, \lean{MLRandom.partialKLRandom},\\
+ & \lean{not\_partialKLRandom\_of\_computable}, \lean{exists\_partialStrategy\_not\_total}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% Bibliography entries to add:
+% \bibitem{MerkleJSL}
+% W.~Merkle, The Kolmogorov--Loveland stochastic sequences are not closed under
+% selecting subsequences, \emph{J. Symbolic Logic} \textbf{68} (2003), 1362--1376.
+%
+% \bibitem{Rute}
+% J.~Rute, Computable randomness and betting for computable probability spaces,
+% arXiv:1203.5535.

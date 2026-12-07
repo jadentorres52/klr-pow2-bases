@@ -1,7 +1,7 @@
 name = "klr"
 version = "0.1.0"
 keywords = ["math", "computability", "algorithmic-randomness", "probability"]
-defaultTargets = ["Klr", "KLBase"]
+defaultTargets = ["Klr", "KLBase", "KLGen"]
 
 [leanOptions]
 pp.unicode.fun = true # pretty-prints `fun a ↦ b`
@@ -30,3 +30,7 @@ name = "Solution"
 # Powers-of-two base dependence of KL randomness (Question 11.9, powers of two).
 [[lean_lib]]
 name = "KLBase"
+
+# All related bases r^a, r^c (Question 11.9 for multiplicatively dependent bases).
+[[lean_lib]]
+name = "KLGen"
