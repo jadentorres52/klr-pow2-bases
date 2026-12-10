@@ -73,3 +73,15 @@ import KLIndep
 #print axioms KLIndep.Gen3.exists_real_klb_not_klq
 #print axioms KLIndep.Gen3.attacker
 #print axioms KLIndep.Gen3.frac_bounds
+
+-- Radical criterion (KLBase/StatementIndependentRadical.lean): a prime of q not dividing b
+#print axioms KLBase.Independent.independentRadicalStatement
+#print axioms KLBase.Independent.independentRadicalStatementPartial
+#print axioms KLBase.Independent.inclusionRadicalStatement
+#print axioms KLBase.Independent.incomparableRadicalStatement
+#print axioms KLBase.Independent.independentCoprimeStatement_of_radical
+#print axioms KLBase.Independent.kl6_kl10_incomparable
+#print axioms KLIndep.Gen4.exists_real_klb_not_klq
+#print axioms KLIndep.Gen4.attacker
+#print axioms KLIndep.Gen4.dlog_exists
+#print axioms KLIndep.Gen4.frac_bounds

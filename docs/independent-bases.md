@@ -58,7 +58,8 @@ sha256 of the frozen statement files (`StatementIndependent.lean`
 2b06be7896082e599a5f108a59e38d408a80e76ec44cd43eece4cc473407f3a9, `StatementIndependentGeneral.lean`
 1702a2c0588e00249d9650070b132d04159b905bd53c44219e89edda9528999d, `StatementIndependentCoprime.lean`
 875f476f976a11a006a9b8fc06230b375123ababe023fe317f5a77a9ddfde16b, `StatementIndependentMixed.lean`
-af9e92c28c171081ec90fd72c03bb7ea2ad4ae8bc93f8a9b1f0f8f1decd0f954),
+af9e92c28c171081ec90fd72c03bb7ea2ad4ae8bc93f8a9b1f0f8f1decd0f954, `StatementIndependentRadical.lean`
+c7a6cf28d7949b7c25af390a986d1a4ccd07beedb52006ea2b7abb0715be9aed),
 and runs `scripts/AxiomCheckIndependent.lean`. Every listed theorem depends only on `propext`,
 `Classical.choice`, `Quot.sound`. The build has no warnings in `KLIndep`.
 
@@ -176,14 +177,42 @@ product is `1 + P^(rho i + 1 − c) (W + P z)` modulo `P^(rho i + 1)`; a shift b
 `0 < j < q ≤ P^c`, has carry fraction `j / P^(rho i + 1) + j (W + P z) / P^c (mod 1)`, which lies in
 `[1/(2M), 1 − 1/(2M)]` for `M = P^c`. Carry bound `(4M − 1)/(4M)`, description budget `8M|p|`.
 
+## Radical criterion (all pairs with a prime of `q` not dividing `b`)
+
+`KLBase/StatementIndependentRadical.lean` (imports only `KLBase.StatementIndependent`; sha256
+c7a6cf28d7949b7c25af390a986d1a4ccd07beedb52006ea2b7abb0715be9aed; proof `KLIndep/MainRadical.lean` from
+`KLIndep/Gen4/*.lean`):
+
+```lean
+def IndependentRadicalStatement : Prop :=
+  ∀ (q b : ℕ) [NeZero q] [NeZero b], 2 ≤ q → 2 ≤ b → (∃ p, p.Prime ∧ p ∣ q ∧ ¬p ∣ b) →
+    ∃ x : ℝ, 0 ≤ x ∧ x < 1 ∧ KLReal b x ∧ ¬KLReal q x
+def InclusionRadicalStatement : Prop :=
+  ∀ (q b : ℕ) [NeZero q] [NeZero b], 2 ≤ q → 2 ≤ b →
+    (∀ x : ℝ, 0 ≤ x → x < 1 → KLReal b x → KLReal q x) → ∀ p, p.Prime → p ∣ q → p ∣ b
+```
+
+Also `IncomparableRadicalStatement` (each base has a prime not dividing the other ⇒ incomparable,
+e.g. `kl6_kl10_incomparable`) and the partial-strategy version. It contains the coprime theorem
+(`independentCoprimeStatement_of_radical`) and the mixed theorem.
+
+Proof: `q = P R` with `R = gcd(q, b^q)`, `P = q / R` coprime to `b`, `P ≥ 2`. For `R = 1` the
+coprime theorem applies. For `R ≥ 2` (`KLIndep/Gen4/Tower.lean`): base cases `u = b^nb = 1 + P^t Wb`,
+`ρ = R^nR = 1 + P^t WR` (common `t ≥ 2`), blind spots `rho i + 1 = nR gam i` with
+`gam (i+1) = gam i + P^(nR gam i − c − t)`, and block positions `apos m + 1 = nb alpha m` where
+`u^(alpha m) ≡ ρ^(gam (m+1)) (mod P^(rho m + 1))`. The exponent `alpha m` is a discrete logarithm
+(`KLIndep/Gen4/DLog.lean`: `u^e ≡ 1 (mod P^H)` forces `P^(H−t) ∣ e`, so the `P^(H−t)` powers of `u`
+fill the `P^(H−t)` residues `≡ 1 (mod P^t)`), found by a bounded search above a lower bound that
+spaces the blocks and gives `R^(rho m + 1) ∣ b^(apos m + 1)`. For `i ≤ m`,
+`D = b^(apos m + 1) / R^(rho i + 1)` satisfies `R^(rho i + 1) D ≡ ρ^(gam (m+1))`, hence
+`D ≡ ρ^(gam (m+1) − gam i) ≡ 1 + P^(nR gam i − c) Y (mod P^(rho i + 1))` with `Y` a unit, which gives
+carry fractions in `[1/(2M), 1 − 1/(2M)]`, `M = P^c ≥ q`.
+
 ## Scope
 
-Dirichlet's approximation theorem forces a carry bound `λ ≥ 1 − 1/q` for an attacker base `q`; the
-description budget `K|p|` absorbs any `λ < 1`. Covered: every pair `(b, q)` with `q = P R`,
-`P ≥ 2` coprime to `b`, and `R`, `b` powers of a common integer (`R = 1` is the coprime case).
-Open independent pairs: (i) every prime of `q` divides `b`, e.g. (6, 2), (6, 4), (12, 18), (10, 4):
-the blind-spot method does not apply, since every shift of a base-`q` digit is a `b`-adic rational
-at the scale of the block positions; (ii) `P ≥ 2` but `R` and `b` not powers of a common integer,
-e.g. (6, 10), (10, 6), (12, 10): the residue of `b^(a+1) R^-(β+1)` modulo `P^(β+1)` must be
-steered for all nested blind spots at once, which needs the `P`-adic logarithm of `R` relative to
-`b`.
+The blind-spot method now decides one direction for every pair in which some prime of `q` does not
+divide `b`, and both directions when each base has a prime the other lacks. Open: `KL_b ⊆ KL_q`
+when every prime of `q` divides `b` and `q` is not a power of `b`'s root, e.g. (6, 2), (6, 4),
+(12, 18), (10, 4). There a base-`q` digit shift is a `b`-adic rational at the scale of the block
+positions, and a short "twin" code (a true block with one syndrome bit flipped) would mislead the
+attacker with probability one.

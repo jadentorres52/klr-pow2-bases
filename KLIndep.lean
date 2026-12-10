@@ -56,3 +56,12 @@ public import KLIndep.Gen3.AttackRun
 public import KLIndep.Gen3.Prob
 public import KLIndep.Gen3.Separation
 public import KLIndep.MainMixed
+public import KLIndep.Gen4.DLog
+public import KLIndep.Gen4.Tower
+public import KLIndep.Gen4.Attack
+public import KLIndep.Gen4.AttackStrategy
+public import KLIndep.Gen4.Hypothesis
+public import KLIndep.Gen4.AttackRun
+public import KLIndep.Gen4.Prob
+public import KLIndep.Gen4.Separation
+public import KLIndep.MainRadical
