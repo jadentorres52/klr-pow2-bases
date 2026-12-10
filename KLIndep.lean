@@ -48,3 +48,11 @@ public import KLIndep.Gen2.AttackRun
 public import KLIndep.Gen2.Prob
 public import KLIndep.Gen2.Separation
 public import KLIndep.MainCoprime
+public import KLIndep.Gen3.Tower
+public import KLIndep.Gen3.Attack
+public import KLIndep.Gen3.AttackStrategy
+public import KLIndep.Gen3.Hypothesis
+public import KLIndep.Gen3.AttackRun
+public import KLIndep.Gen3.Prob
+public import KLIndep.Gen3.Separation
+public import KLIndep.MainMixed

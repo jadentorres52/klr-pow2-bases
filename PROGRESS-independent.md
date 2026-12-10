@@ -137,6 +137,14 @@ Separation}.lean (tower modulo composite q from a base case b^n = 1 + q^t W, gcd
 LTE at each prime of q; carry bound (4q−1)/(4q); budget K = 8q; 2·λ^(8q) < 1). Axioms propext, Classical.choice,
 Quot.sound. Literature re-checked 2026-12-10 22:38Z: nothing after arXiv:2611.39150 on base dependence of KL.
 
+## Result (2026-12-10 22:55Z): base b against base P·b^k, and common roots
+`KLBase.Independent.independentMixedStatement` (KLBase/StatementIndependentMixed.lean, sha256 af9e92c2…cd0f954,
+imports only KLBase.StatementIndependent; proof KLIndep/MainMixed.lean): for b ≥ 2, P ≥ 2 coprime to b, k ≥ 0,
+∃ x ∈ [0,1), KL_b x ∧ ¬KL_(P b^k) x (also partial strategies); `independentRootStatement`: b = r^y, q = P r^x,
+gcd(P, r) = 1 ⇒ KL_b ⇏ KL_q. Instances: KL₂ ⇏ KL₆, KL₄ ⇏ KL₆, KL₂ ⇏ KL₁₀, KL₃ ⇏ KL₆. Files: KLIndep/Gen3/*.lean
+(telescoping tower without vfac: rho (i+1) = rho i + n P^(rho i + 1 − c − t), apos m = k (rho (m+1) + 1) − 1; carry
+constant M = P^c ≥ q; A_modEq, frac_core, frac_bounds). Axioms propext, Classical.choice, Quot.sound.
+
 ## Scope of the blind-spot method (2026-12-10)
 The misleading-code bound sums λ^rank over programs; the Liu–Meng construction gives rank ≥ 2|p| + n + 1,
 so 2λ² < 1 is needed. Dirichlet: for any carry fraction u, some d < b′ has ‖d·u‖ ≤ 1/b′, so λ ≥ 1 − 1/b′ and
@@ -177,23 +185,13 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
        d·b′^-(β+1), 0 < d < b′, has carry fraction within 1/b′ − ε of an integer at worst: λ = 1 − 1/(2b′),
        and K with 2λ^K < 1. Generalize ShiftCode.law_coupledEvent_le from 69/100 to a general λ.
    Composite b′ with two distinct primes (6, 10, …) and pairs with every prime of b′ dividing b (6 → 2) stay open.
-6. NEXT: multiplicatively independent pairs with gcd(b, q) > 1. (a) Some prime of q does not divide b, e.g.
-   (b, q) = (2, 6), (10, 6), (6, 10): write q = P·R (R = part with primes of b). The fraction of a shift j/q^(β+1)
-   at block position a is j·(b^(a+1)/R^(β+1))/P^(β+1) mod 1; shifts with P | j see only P^β, so one tower level per
-   blind spot is not enough. (b) Every prime of q divides b, e.g. (6, 2), (12, 18): the blind-spot method does not
-   apply.
-   Plan for (a) when R = b^k, k ≥ 1 (q = P·b^k, gcd(P, b) = 1, P ≥ 2; e.g. (2, 6), (2, 10), (2, 12), (3, 6)), checked
-   on paper 2026-12-10 22:45Z:
-   - base case for (P, b^k) (base_of_coprime): (b^k)^n' = 1 + P^t W0, t ≥ 2, gcd(W0, P) = 1; c with P^c ≥ q;
-     u = (b^k)^n'.
-   - blind spots: beta 0 large, beta (i+1) = beta i + n'·P^(beta i + 1 − c − t); block positions
-     apos m = k (beta (m+1) + 1) − 1. Telescoping: b^(apos m + 1) / b^(k (beta i + 1)) = Π_{j=i..m} u^(P^(L j − t)),
-     L j = beta j + 1 − c, so b^(apos m + 1) / R^(beta i + 1) ≡ 1 + P^(beta i + 1 − c) w' (mod P^(beta i + 1)) with
-     w' a unit mod P (no vfac factor).
-   - fraction: b^(apos m + 1)·e mod q^(beta+1) = R^(beta+1)·(… mod P^(beta+1)), so F/N = j/P^(beta+1) + j w'/P^c mod 1,
-     in [1/P^c − ε, 1 − 1/P^c + ε] for 0 < j < q ≤ P^c. Carry bound lamQ M with M = P^c, budget K = 8M, shift set
-     of size ≤ 2q.
-   - Implementation: Gen3 = copy of Gen2 with this tower; constants q → M in Prob (lamQ, 8·M eligibility, 4M ≤ b^gap)
-     and in Attack.eligible. Example check: (b, q) = (2, 6): 2^6 = 1 + 9·7, c = 2, beta (i+1) = beta i + 2·3^(beta i − 2).
-   - With KL_r ⇒ KL_(r^y) this also gives (b, q) with q = P·r^x, b = r^y, gcd(P, r) = 1 (e.g. (4, 6), (8, 12)).
-   Remaining after that: R not a power of a root of b, e.g. (6, 10), (10, 6) (needs P-adic logarithms of R in <b>).
+6. DONE (2026-12-10 22:55Z): q = P·b^k (KLIndep/Gen3) and common roots (b = r^y, q = P r^x).
+7. NEXT (open independent pairs):
+   (a) P ≥ 2 but R and b not powers of a common integer, e.g. (b, q) = (6, 10), (10, 6), (12, 10). Need block positions
+       a with b^(a+1)·R^-(β_i+1) ≡ σ_i (1 + P^(β_i+1−c) W_i) (mod P^(β_i+1)) for all blind spots i ≤ m at once, σ_i small
+       units. R^-(β+1) is not in <b> modulo P-powers in general; choose β_i in a residue class making R^(β_i+1) ∈ <b>·(small)
+       (e.g. R^(ord) ≡ 1 mod P), then align the nested conditions via the discrete logarithm of R^(β+1) to base b modulo
+       P^(β+1) (computable; needs a Lean development of 1 + P Z_P as a pro-cyclic group).
+   (b) Every prime of q divides b, e.g. (6, 2), (6, 4), (12, 18): a base-q digit shift is a b-adic rational at the scale
+       of the block positions, so it changes only finitely many base-b digits near the block positions deterministically;
+       the blind-spot method gives nothing. No approach yet.

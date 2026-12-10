@@ -57,7 +57,8 @@ one by `1/2`.
 sha256 of the frozen statement files (`StatementIndependent.lean`
 2b06be7896082e599a5f108a59e38d408a80e76ec44cd43eece4cc473407f3a9, `StatementIndependentGeneral.lean`
 1702a2c0588e00249d9650070b132d04159b905bd53c44219e89edda9528999d, `StatementIndependentCoprime.lean`
-875f476f976a11a006a9b8fc06230b375123ababe023fe317f5a77a9ddfde16b),
+875f476f976a11a006a9b8fc06230b375123ababe023fe317f5a77a9ddfde16b, `StatementIndependentMixed.lean`
+af9e92c28c171081ec90fd72c03bb7ea2ad4ae8bc93f8a9b1f0f8f1decd0f954),
 and runs `scripts/AxiomCheckIndependent.lean`. Every listed theorem depends only on `propext`,
 `Classical.choice`, `Quot.sound`. The build has no warnings in `KLIndep`.
 
@@ -149,13 +150,40 @@ So KL randomness of reals in base `b` and in base `q` are incomparable whenever 
    `8q|p| + i + 10` and `2λ^(8q) < 1` (`two_lamQ_pow_lt`, from `(a+1)^(n+1) ≥ a^(n+1) + (n+1)a^n`),
    so the union over programs still converges.
 
+## Base `b` against base `P b^k` (pairs with a common factor)
+
+`KLBase/StatementIndependentMixed.lean` (imports only `KLBase.StatementIndependent`; sha256
+af9e92c28c171081ec90fd72c03bb7ea2ad4ae8bc93f8a9b1f0f8f1decd0f954; proof `KLIndep/MainMixed.lean` from
+`KLIndep/Gen3/*.lean`):
+
+```lean
+def IndependentMixedStatement : Prop :=
+  ∀ (q b P k : ℕ) [NeZero q] [NeZero b], 2 ≤ P → 2 ≤ b → Nat.Coprime P b → q = P * b ^ k →
+    ∃ x : ℝ, 0 ≤ x ∧ x < 1 ∧ KLReal b x ∧ ¬KLReal q x
+def IndependentRootStatement : Prop :=
+  ∀ (q b P r x y : ℕ) [NeZero q] [NeZero b], 2 ≤ P → 2 ≤ r → 1 ≤ y → Nat.Coprime P r →
+    b = r ^ y → q = P * r ^ x → ∃ z : ℝ, 0 ≤ z ∧ z < 1 ∧ KLReal b z ∧ ¬KLReal q z
+```
+
+Instances with a common factor: KL₂ ⇏ KL₆ (`exists_klReal_two_not_six`), KL₄ ⇏ KL₆
+(`exists_klReal_four_not_six`), KL₂ ⇏ KL₁₀, KL₂ ⇏ KL₁₂, KL₃ ⇏ KL₆, KL₈ ⇏ KL₁₂. For `k ≥ 1` the
+tower telescopes (`KLIndep/Gen3/Tower.lean`): with `(b^k)^n = 1 + P^t W` (`gcd(W, P) = 1`, `t ≥ 2`)
+and `P^c ≥ q`, the blind spots are `rho (i+1) = rho i + n P^(rho i + 1 − c − t)` and the block
+positions `apos m = k (rho (m+1) + 1) − 1`, so
+`b^(apos m + 1) = (b^k)^(rho i + 1) · ∏_{i ≤ j ≤ m} u^(P^(rho j + 1 − c − t))`. The factor
+`(b^k)^(rho i + 1)` cancels against `q^(rho i + 1) = P^(rho i + 1) (b^k)^(rho i + 1)`, and the
+product is `1 + P^(rho i + 1 − c) (W + P z)` modulo `P^(rho i + 1)`; a shift by `j / q^(rho i + 1)`,
+`0 < j < q ≤ P^c`, has carry fraction `j / P^(rho i + 1) + j (W + P z) / P^c (mod 1)`, which lies in
+`[1/(2M), 1 − 1/(2M)]` for `M = P^c`. Carry bound `(4M − 1)/(4M)`, description budget `8M|p|`.
+
 ## Scope
 
-Dirichlet's approximation theorem forces the carry bound `λ ≥ 1 − 1/q` for an attacker base `q`; the
-description budget `K|p|` with `K = 8q` absorbs this. The method needs the block base `b` to be a unit
-modulo the attacker base `q`. Open: pairs with `gcd(b, q) > 1` that are multiplicatively
-independent, such as (2, 6), (6, 2), (6, 4), (6, 10), (12, 18). When some prime of `q` does not
-divide `b` (as for (2, 6)), the residue `b^(a+1) / R^(β+1) mod P^(β+1)` (`q = P R`, `R` the part of
-`q` with primes of `b`) couples the block positions to the blind spots through `R^(β+1)`, and shifts
-by multiples of `P` are invisible at the tower level `β`; a tower would need several levels per blind
-spot. When every prime of `q` divides `b` (as for (6, 2)), the blind-spot method does not apply.
+Dirichlet's approximation theorem forces a carry bound `λ ≥ 1 − 1/q` for an attacker base `q`; the
+description budget `K|p|` absorbs any `λ < 1`. Covered: every pair `(b, q)` with `q = P R`,
+`P ≥ 2` coprime to `b`, and `R`, `b` powers of a common integer (`R = 1` is the coprime case).
+Open independent pairs: (i) every prime of `q` divides `b`, e.g. (6, 2), (6, 4), (12, 18), (10, 4):
+the blind-spot method does not apply, since every shift of a base-`q` digit is a `b`-adic rational
+at the scale of the block positions; (ii) `P ≥ 2` but `R` and `b` not powers of a common integer,
+e.g. (6, 10), (10, 6), (12, 10): the residue of `b^(a+1) R^-(β+1)` modulo `P^(β+1)` must be
+steered for all nested blind spots at once, which needs the `P`-adic logarithm of `R` relative to
+`b`.

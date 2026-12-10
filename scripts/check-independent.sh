@@ -6,16 +6,16 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 lake build KLIndep
 NEW="KLBase/StatementIndependent.lean KLBase/StatementIndependentGeneral.lean \
-KLBase/StatementIndependentCoprime.lean KLIndep.lean KLIndep/*.lean KLIndep/Gen/*.lean \
-KLIndep/Gen2/*.lean KLIndep/Budget/*.lean"
+KLBase/StatementIndependentCoprime.lean KLBase/StatementIndependentMixed.lean KLIndep.lean \
+KLIndep/*.lean KLIndep/Gen/*.lean KLIndep/Gen2/*.lean KLIndep/Gen3/*.lean KLIndep/Budget/*.lean"
 echo "--- forbidden constructs in the new sources (expect none) ---"
 grep -nE '\b(sorry|admit|native_decide|implemented_by|extern|unsafe)\b|^\s*axiom\b' $NEW \
   || echo "none"
 echo "--- imports of the frozen statement files (expect Mathlib only, resp. the first file) ---"
 grep -E '^(public )?import' KLBase/StatementIndependent.lean KLBase/StatementIndependentGeneral.lean \
-  KLBase/StatementIndependentCoprime.lean
-echo "--- sha256 (expect 2b06be78...07f3a9, 1702a2c0...28999d and the coprime file's) ---"
+  KLBase/StatementIndependentCoprime.lean KLBase/StatementIndependentMixed.lean
+echo "--- sha256 (expect 2b06be78...07f3a9, 1702a2c0...28999d, 875f476f...ddfde16b, mixed file's) ---"
 sha256sum KLBase/StatementIndependent.lean KLBase/StatementIndependentGeneral.lean \
-  KLBase/StatementIndependentCoprime.lean
+  KLBase/StatementIndependentCoprime.lean KLBase/StatementIndependentMixed.lean
 echo "--- axioms ---"
 lake env lean scripts/AxiomCheckIndependent.lean

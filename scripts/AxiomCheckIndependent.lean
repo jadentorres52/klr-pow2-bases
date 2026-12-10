@@ -63,3 +63,13 @@ import KLIndep
 #print axioms KLIndep.Gen2.base_of_coprime
 #print axioms KLIndep.ShiftCode.law_coupledEvent_leQ
 #print axioms KLGen.ConfinedStageConstruction.exists_sequenceK
+
+-- Base b against base P b^k, P coprime to b (KLBase/StatementIndependentMixed.lean)
+#print axioms KLBase.Independent.independentMixedStatement
+#print axioms KLBase.Independent.independentMixedStatementPartial
+#print axioms KLBase.Independent.independentRootStatement
+#print axioms KLBase.Independent.exists_klReal_two_not_six
+#print axioms KLBase.Independent.exists_klReal_four_not_six
+#print axioms KLIndep.Gen3.exists_real_klb_not_klq
+#print axioms KLIndep.Gen3.attacker
+#print axioms KLIndep.Gen3.frac_bounds
