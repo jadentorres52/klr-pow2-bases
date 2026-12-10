@@ -28,7 +28,7 @@ Kjos-Hanssen, B.: klr: a {Lean} formalization of {Kolmogorov--Loveland} versus
   \texttt{4fbf830}, 28~November 2026
 
 \bibitem{repo}
-Formalization accompanying this paper.
+\texttt{klr-pow2-bases}: the {Lean} formalization accompanying this paper.
   \url{https://github.com/jadentorres52/klr-pow2-bases} (2026), commit
   \texttt{ce52fcf}
 
