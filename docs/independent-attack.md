@@ -1,0 +1,138 @@
+# Blind-spot recognition: KL randomness in bases 2 and 3 is incomparable (proof plan)
+
+Status (2026-12-10): mathematical argument with numerical support (E7, E8). The probabilistic lemmas
+below still need complete proofs; nothing here is formalized yet. If the lemmas hold, this answers
+Kjos-Hanssen's Remark 11.10 for 2 and 3 in both directions. With the repository's dependent-base
+theorem, it answers his Question 11.9 for every pair (b, b′) in which b′ has a prime factor not dividing b.
+
+## Statement
+
+**Theorem A.** Let b, b′ ≥ 2 and suppose some prime factor of b′ does not divide b. There is a real
+x ∈ [0,1) whose base-b expansion is KL-random while its base-b′ expansion is not.
+
+Instances: (b, b′) = (2, 3) and (3, 2). So KL randomness in base 2 and in base 3 are incomparable.
+More instances: (4, 3), using Kjos-Hanssen's measure ρ′ or the base-4 Liu–Meng measure, and (2, 6).
+
+The measure is the b-ary Liu–Meng block law, which the repository already constructs over `Fin 𝔯`
+(`KLGen.ConfinedStageConstruction.exists_sequence` with `KLGen.BlockRandomness`):
+
+* disjoint affine blocks E_j = {B_j·X|S_j = s_j} over Z/𝔭, with 𝔭 a prime dividing b. Their supports
+  S_j are confined by a pool-supply predicate, which we may use to make them sparse;
+* ρ is uniform on the solution set inside each support, with independent uniform digits elsewhere;
+* ρ-a.e. X is KL-random in base b (Liu–Meng; the repository proves it for 𝔯-ary digits);
+* for every n there is a program p and an affine code c ∈ `AffineDescription.run p` with
+  2|p| + n + 1 ≤ rank c and event c = E_n.
+
+Nothing about base b′ entered the construction. The point is that base b′ sees the blocks anyway.
+
+## Why base b′ can exploit the blocks
+
+Changing a base-b′ digit at position β moves the real by d·b′^{−β}, with 0 < |d| < b′. When b′ has a
+prime factor not dividing b, this amount has an infinite, purely periodic base-b expansion. Adding it
+therefore scrambles every base-b digit finer than about β·log_b b′, through the carries. A reader that
+has seen every base-b′ digit except one, the *blind spot* β, knows the real up to b′ hypotheses
+x_0, …, x_{b′−1}. Their deep base-b digits differ pseudo-randomly. A block that x satisfies is
+satisfied by the wrong hypotheses only with probability about 𝔭^{−r} each (Lemma D).
+
+In base b itself the trick fails: changing one base-b digit changes no other digit, so a blind spot
+carries no information about the block. That is what Liu–Meng's sparsity exploits, and the same
+locality explains why base b^k is safe (Kjos-Hanssen, Prop. 1.2). This is F4/F7 of
+docs/independent-phase2.md seen from the attacker's side: leakage is scale-free and cannot be diluted by
+sparse candidate lists.
+
+The reader does not know which block constraints hold, but it can recognize them. The ML test that
+every support point fails enumerates the block systems through short programs. A reader that waits,
+reading other digits at no stake, eventually sees the true system appear. The system is consistent with
+exactly one hypothesis, and only then does the reader bet on the blind spot. Waiting costs nothing,
+because a KL strategy may postpone any query indefinitely while it reads elsewhere.
+
+## The strategy (base b′, total computable)
+
+State, recomputable from the transcript: the frontier F (every b′-position ≤ F except the blind spot β
+has been read), β, the number k of resolutions so far, and the capital.
+
+At step n:
+1. Run `AffineDescription.run` for n steps on all inputs of length ≤ n. Keep the valid codes c from
+   inputs p with rank c ≥ 2|p| + θ_k, where θ_k = k + 10.
+2. For each kept code c, and each v < b′, test whether the hypothesis x_v (transcript, with digit v at
+   β) is *decided* by the transcript on the support of c. Here decided means the b′-cylinder of x_v at
+   depth F lies inside a single base-b cylinder at the support's finest position. If some code has all
+   hypotheses decided and is satisfied by exactly one of them, v*, then *resolve*: query β with half the
+   capital on v* at fair odds. Set k ← k + 1, put the new blind spot at β ← F + 1, and continue the
+   frontier past it.
+3. Otherwise query F + 1 (skipping β) with zero stake.
+
+Every step queries a fresh position. Queries and capital are computable functions of the transcript.
+A correct resolution multiplies the capital by 1 + (b′ − 1)/2 ≥ 3/2; a wrong one halves it.
+
+## Analysis under ρ
+
+*Correct resolutions.* A code whose event contains x is satisfied by the true hypothesis. If it singles
+out one hypothesis, that hypothesis is the true one. So only *misleading* codes, with x ∉ E(c) and
+exactly one wrong hypothesis in E(c), can cause an error.
+
+*Errors are finitely many (Lemma F).* Each code is examined during at most one blind-spot epoch: once
+the frontier has passed its support with blind spot β, later blind spots lie below that support. By
+Lemma F and the description budget,
+  P(error at resolution k) ≤ Σ_{ℓ} 2^ℓ · (b′ − 1) · C·𝔭^{−α(2ℓ + θ_k)},
+which is summable in k when α·log2 𝔭 > 1/2. By Borel–Cantelli, ρ-a.s. only finitely many resolutions
+are wrong.
+
+*Resolutions happen infinitely often (Lemma D).* Fix an epoch with blind spot β. Infinitely many
+blocks lie below β. Block j's program halts at some finite time, the frontier eventually passes its
+support, and by Lemma D it singles out the true hypothesis with probability ≥ 1 − (b′ − 1)·C·𝔭^{−r_j}
+− (boundary terms), nearly independently across blocks. So every epoch ends ρ-a.s.
+
+Therefore the capital tends to infinity ρ-a.s. The base-b′ expansion of ρ-a.e. x is not KL-random,
+while its base-b expansion is KL-random by Liu–Meng. ∎ (modulo the lemmas)
+
+## Lemmas to prove
+
+Write δ = d·b′^{−β} (0 < |d| < b′), and let x + δ be computed mod 1.
+
+* **Lemma T (triangular bijection; elementary).** Fix every base-b digit outside a finite set S. Then
+  the map from the digits of x on S to the digits of x + δ on S is a bijection. It is triangular:
+  process S from finest to coarsest; the carry into a position depends only on finer digits.
+  Consequently, if x's digits on S are uniform given the digits outside S, so are those of x + δ.
+  For a code whose support avoids every block support, P_ρ(x + δ ∈ E(c)) = 𝔭^{−rank c} exactly.
+* **Lemma C2 (carries).** Assume the free gap below each position of the block supports has length
+  ≥ g. Then the carries of x + δ at those positions are, up to total variation O(|S|·b^{−g}),
+  independent Bernoulli(φ_z) with φ_z = frac(b^z·δ). Binary case: carries form a Markov chain that
+  resets at every free position where x and δ agree, an event of probability 1/2.
+* **Lemma E (equidistribution of φ_z).** When b′ has a prime factor not dividing b, the values
+  frac(b^z δ) run through the residues (b^z d mod b′^β)/b′^β. A fixed proportion of these lie in
+  [η, 1 − η], uniformly over positions spread on a support with large gaps. For b = 2, b′ = 3 the
+  residues are equidistributed because 2 is a primitive root modulo every 3^β.
+* **Lemma D (distinguishability).** From C2 and E, B_j·carry is anti-concentrated: each nontrivial
+  character has absolute value ≤ Π_{z ∈ supp(uB_j)} |1 − (1 − ω)φ_z| ≤ (1 − c)^{w(uB_j)}. Liu–Meng's
+  random matrices have minimum distance of order r²; on a smaller distance only the constant c changes.
+  Hence P_ρ(x + δ ∈ E_j) ≤ 𝔭^{−r_j}(1 + o(1)).
+* **Lemma F (misleading codes).** For every valid code c, P_ρ(x + δ ∈ E(c)) ≤ C·𝔭^{−α·rank c}, with
+  α·log2 𝔭 > 1/2. Combine T on the part of the support outside the blocks with C2/D on the part inside.
+  The worst case is a code that reuses a block's support and matrix with a different syndrome. There D
+  gives 𝔭^{−r_j}(1 + o(1)) for each fixed syndrome.
+
+## Numerical evidence (exact engine, scripts/independent)
+
+* E3: with r ≥ 4, a single skipped coarse ternary digit is determined by the block given all other
+  digits (1.585 bits), however far above the band it lies.
+* E7 (thin blocks, 6 contiguous bits): the true block singles out the true hypothesis with probability
+  0.69–0.95 (rank 4), 0.95 (rank 6), plus about 5% boundary cases. Random false systems mislead with
+  probability ≈ 2·2^{−r′} on average.
+* E8 (spread supports, 8 positions over bits 5..17): distinguishability 0.56–0.81 for r = 3..5.
+  Random false systems mislead with probability 0.8–1.3 × 2·2^{−r′}. The most misleading derived
+  syndrome on the true support reaches 0.23 at r = 5: small supports with few gaps concentrate the
+  carries, as Lemma C2 predicts. Lemma D needs gaps and rank, which the pool supply provides.
+
+## What this changes in the plan
+
+* Phase 4 as briefed cannot work in either direction. In "base 3 ⇏ base 2", binary parity blocks with
+  short descriptions are exploitable by ternary strategies, and symmetrically for Z/3 blocks against
+  binary strategies. The obstruction is exactly the coarse-digit leakage of Phase 3, which the
+  attacker can turn into a win by waiting for the ML test.
+* The separation comes from the existing constructions plus this attack: the binary measure gives
+  KL₂ ⇏ KL₃, and the ternary measure from KLGen/LM with 𝔯 = 𝔭 = 3 gives KL₃ ⇏ KL₂.
+* Formalization needs: the real-number layer (Phase 0); the attack strategy as a `Strategy`; Lemmas
+  T, C2, E, D, F; and a Borel–Cantelli argument on top of `exists_sequence`.
+* Still open after Theorem A: pairs where every prime of b′ divides b and b′ is not a power of b
+  (e.g. 6 and 2, 6 and 3, 6 and 12). There the shift is a b-adic rational and the attack sees nothing.

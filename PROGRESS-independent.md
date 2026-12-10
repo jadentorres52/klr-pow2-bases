@@ -5,10 +5,12 @@
   `ce52fcf` (main, "Merge pull request #2 from jadentorres52/audit-v2"), taken as the audited v2 state.
   `KLBase.combinedStatement` is at KLBase/Combined.lean:41.
 
-## Blocker
-- No Lean toolchain. The session's network policy refuses `release.lean-lang.org` (toolchain downloads);
-  Mathlib's cache host is `cache.mathlib.org` (Cache/Requests.lean at the pinned rev). Both must be allowed
-  before Phase 0 or Phase 5 can compile. No Lean has been written or built on this branch.
+## Toolchain
+- Lean 4.36.0 installed from the GitHub release tarball (extracted with Python zstandard) and linked with
+  `elan toolchain link leanprover/lean4:v4.36.0 /opt/lean/lean-4.36.0-linux` (per the user's instructions;
+  release.lean-lang.org, reservoir.lean-lang.org and cache.mathlib.org are not reachable).
+- Mathlib builds from source: `LEAN_NUM_THREADS=2 lake build` (log /tmp/lake-build.log); it stops when a
+  session ends and resumes where it stopped. Progress 2026-12-10 18:30 UTC: ~2000 of ~7000 jobs.
 
 ## What is known (verified against sources, 2026-12-10)
 - Liu–Meng, arXiv:2611.31004 (23 Nov 2026): parity blocks; pool of M = r^8 positions; J = M^3 candidates
@@ -51,6 +53,18 @@ e5_syndrome_spread,e6_strategies,e6b_strategies_dirB}.py; data in scripts/indepe
 - F7 reading orders: same total info; band-first puts it on coarse digits shared by most candidates
   (footprint 0.56 in A, 0.89 in B) versus 0.12 / 0.40 for the prefix reader.
 
+## Main finding (Phase 3): blind-spot recognition — docs/independent-attack.md
+- Theorem A (proof plan): if some prime factor of b′ does not divide b, the b-ary Liu–Meng measure
+  (already in KLGen/LM) has a.e. point KL-random in base b but not in base b′. A base-b′ strategy
+  leaves one digit unread, waits for the ML test to enumerate a block system, recognizes which of the b′
+  hypotheses satisfies it, then bets on the blind spot. Instances: KL₂ ⇏ KL₃ and KL₃ ⇏ KL₂ (incomparable),
+  KL₄ ⇏ KL₃, KL₂ ⇏ KL₆.
+- Consequence: the brief's Phase 4 constructions fail in both directions (the leakage obstacle is fatal
+  for any short-description block construction against an independent base), and they are not needed.
+- Open lemmas: T (triangular bijection, elementary), C2 (carries ≈ independent Bernoulli across gaps),
+  E (equidistribution of frac(b^z δ)), D (distinguishability), F (misleading codes, rank-exponential bound).
+- Evidence: E7, E8 (scripts/independent/e7_recognition.py, e8_spread_blocks.py).
+
 ## Lemma tree
 - [proved on paper] Lemma C: |ρ_s(C) − λ(C)| ≤ 2nr·2^{−c} for C a union of n intervals (A);
   ≤ 4nr·3^{−c} (B). Replaces the sketch's factor 2^r − 1 by r.
@@ -70,7 +84,7 @@ e5_syndrome_spread,e6_strategies,e6b_strategies_dirB}.py; data in scripts/indepe
   is after the horizon.
 
 ## Next steps
-1. Phase 3: write the stage argument with the stopped-capital potential; settle how n_i is described and
-   whether the late-read event can be bounded under the final measure (Liu–Meng use κ and Lemma 3 for this).
-2. Phase 0 once Lean is available: expansions, KL_b/ML_b on reals, baseView agreement, free corollary.
-3. Formalise Lemma C (Walsh expansion over the row space; interval integrals of Rademacher products).
+1. Prove Lemmas T, C2, E, D, F in full (paper), choosing the pool supply in `exists_sequence` so supports
+   have large gaps.
+2. Phase 0 in Lean once Mathlib is built: expansions, KL_b/ML_b on reals, baseView agreement, free corollary.
+3. Formalize the attack strategy and Theorem A on top of `KLGen.ConfinedStageConstruction.exists_sequence`.
