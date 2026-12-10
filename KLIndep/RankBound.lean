@@ -90,29 +90,29 @@ theorem prefixVal_eq_finFunction (Y : ℕ → Fin b) (n : ℕ) :
   omega
 
 /-- The value of the window of `g` digits after position `s`. -/
-def window (X : ℕ → Fin b) (s g : ℕ) : ℕ := prefixVal b (tailSeq X (s + 1)) g
+def winVal (X : ℕ → Fin b) (s g : ℕ) : ℕ := prefixVal b (tailSeq X (s + 1)) g
 
 /-- The coordinates of that window. -/
 def windowCoords (s g : ℕ) : Finset ℕ := Finset.Ico (s + 1) (s + 1 + g)
 
 theorem window_dependsOn (s g : ℕ) (p : ℕ → Prop) :
-    DependsOn (fun X : ℕ → Fin b => p (window X s g)) (windowCoords s g : Set ℕ) := by
+    DependsOn (fun X : ℕ → Fin b => p (winVal X s g)) (windowCoords s g : Set ℕ) := by
   intro X Y h
-  have : window X s g = window Y s g := by
-    simp only [window, prefixVal_eq_sum]
+  have : winVal X s g = winVal Y s g := by
+    simp only [winVal, prefixVal_eq_sum]
     apply Finset.sum_congr rfl
     intro k _
     simp only [tailSeq]
     rw [h (k + (s + 1)) (by simp [windowCoords]; omega)]
   simp only [this]
 
-theorem window_lt [NeZero b] (X : ℕ → Fin b) (s g : ℕ) : window X s g < b ^ g := by
-  rw [window, prefixVal_eq_finFunction]
+theorem window_lt [NeZero b] (X : ℕ → Fin b) (s g : ℕ) : winVal X s g < b ^ g := by
+  rw [winVal, prefixVal_eq_finFunction]
   exact (finFunctionFinEquiv _).isLt
 
 /-- **Windows are uniform.** -/
 theorem uniform_window [NeZero b] (s g : ℕ) (p : ℕ → Prop) [DecidablePred p] :
-    uniformMeasure b {X | p (window X s g)} =
+    uniformMeasure b {X | p (winVal X s g)} =
       ((Finset.range (b ^ g)).filter p).card * ((b : ℝ≥0∞)⁻¹) ^ g := by
   classical
   let e : Fin g → ℕ := fun i => s + 1 + (Fin.rev i : ℕ)
@@ -128,10 +128,10 @@ theorem uniform_window [NeZero b] (s g : ℕ) (p : ℕ → Prop) [DecidablePred 
     simp only [tailSeq, coordinateDigits, e]
     congr 1
     omega
-  have hset : {X | p (window X s g)} = {X | coordinateDigits e X ∈ S} := by
+  have hset : {X | p (winVal X s g)} = {X | coordinateDigits e X ∈ S} := by
     ext X
-    show p (window X s g) ↔ p (finFunctionFinEquiv (coordinateDigits e X))
-    rw [window, prefixVal_eq_finFunction, hfun X]
+    show p (winVal X s g) ↔ p (finFunctionFinEquiv (coordinateDigits e X))
+    rw [winVal, prefixVal_eq_finFunction, hfun X]
   rw [hset, uniformMeasure_coordinate_event e he, Fintype.card_fin]
   congr 2
   have h1 : Nat.card S = Nat.card {v : Fin (b ^ g) // p v} :=
@@ -148,7 +148,7 @@ theorem uniform_window [NeZero b] (s g : ℕ) (p : ℕ → Prop) [DecidablePred 
     · rintro ⟨hv, hp⟩; exact ⟨⟨v, hv⟩, hp, rfl⟩
   rw [h1, Nat.card_eq_fintype_card, Fintype.card_subtype, hcard]
 
-/-- Counting the window values that carry. -/
+/-- Counting the winVal values that carry. -/
 theorem card_carry_le (B N F : ℕ) (hN : 0 < N) (hF : F ≤ N) :
     ((Finset.range B).filter (fun D => B * N ≤ D * N + F * B)).card * N ≤ F * B := by
   set M := (N - F) * B with hM

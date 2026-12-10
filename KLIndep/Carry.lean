@@ -67,6 +67,9 @@ def CarryReal (X : ℕ → Fin b) (N e s : ℕ) : Prop :=
 def carryWindow (X : ℕ → Fin b) (N e s g : ℕ) : Prop :=
   (b ^ g * N ≤ prefixVal b (tailSeq X (s + 1)) g * N + (b ^ (s + 1) * e % N) * b ^ g)
 
+instance (X : ℕ → Fin b) (N e s g : ℕ) : Decidable (carryWindow X N e s g) :=
+  inferInstanceAs (Decidable (_ ≤ _))
+
 open Classical in
 /-- The digit of the shifted real. -/
 theorem shifted_digit {X : ℕ → Fin b} (hX : NotEventuallyTop b X) {N e : ℕ} (hN : 0 < N)
