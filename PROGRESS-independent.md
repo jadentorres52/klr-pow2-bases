@@ -180,7 +180,20 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
 6. NEXT: multiplicatively independent pairs with gcd(b, q) > 1. (a) Some prime of q does not divide b, e.g.
    (b, q) = (2, 6), (10, 6), (6, 10): write q = P·R (R = part with primes of b). The fraction of a shift j/q^(β+1)
    at block position a is j·(b^(a+1)/R^(β+1))/P^(β+1) mod 1; shifts with P | j see only P^β, so one tower level per
-   blind spot is not enough. Candidate: blocks at positions a with b^(a+1)·R^-(β+1) ≡ vfac (1 + P^(β+1−c) W)
-   (mod P^(β+1)), P^c ≥ q, so that every 0 < j < q gives fraction ≈ jW/P^c ≠ 0; the dependence of the target residue
-   on R^(β+1) must be made consistent across nested blind spots (choose blind spots in a residue class of the order
-   of R modulo P-powers). (b) Every prime of q divides b, e.g. (6, 2), (12, 18): the blind-spot method does not apply.
+   blind spot is not enough. (b) Every prime of q divides b, e.g. (6, 2), (12, 18): the blind-spot method does not
+   apply.
+   Plan for (a) when R = b^k, k ≥ 1 (q = P·b^k, gcd(P, b) = 1, P ≥ 2; e.g. (2, 6), (2, 10), (2, 12), (3, 6)), checked
+   on paper 2026-12-10 22:45Z:
+   - base case for (P, b^k) (base_of_coprime): (b^k)^n' = 1 + P^t W0, t ≥ 2, gcd(W0, P) = 1; c with P^c ≥ q;
+     u = (b^k)^n'.
+   - blind spots: beta 0 large, beta (i+1) = beta i + n'·P^(beta i + 1 − c − t); block positions
+     apos m = k (beta (m+1) + 1) − 1. Telescoping: b^(apos m + 1) / b^(k (beta i + 1)) = Π_{j=i..m} u^(P^(L j − t)),
+     L j = beta j + 1 − c, so b^(apos m + 1) / R^(beta i + 1) ≡ 1 + P^(beta i + 1 − c) w' (mod P^(beta i + 1)) with
+     w' a unit mod P (no vfac factor).
+   - fraction: b^(apos m + 1)·e mod q^(beta+1) = R^(beta+1)·(… mod P^(beta+1)), so F/N = j/P^(beta+1) + j w'/P^c mod 1,
+     in [1/P^c − ε, 1 − 1/P^c + ε] for 0 < j < q ≤ P^c. Carry bound lamQ M with M = P^c, budget K = 8M, shift set
+     of size ≤ 2q.
+   - Implementation: Gen3 = copy of Gen2 with this tower; constants q → M in Prob (lamQ, 8·M eligibility, 4M ≤ b^gap)
+     and in Attack.eligible. Example check: (b, q) = (2, 6): 2^6 = 1 + 9·7, c = 2, beta (i+1) = beta i + 2·3^(beta i − 2).
+   - With KL_r ⇒ KL_(r^y) this also gives (b, q) with q = P·r^x, b = r^y, gcd(P, r) = 1 (e.g. (4, 6), (8, 12)).
+   Remaining after that: R not a power of a root of b, e.g. (6, 10), (10, 6) (needs P-adic logarithms of R in <b>).
