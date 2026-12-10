@@ -91,6 +91,12 @@ AttackRun, Prob23, Separation23, SetPools}.lean. Proof as in docs/independent-at
 Literature check (2026-12-10): no resolution of Kjos-Hanssen's Remark 11.10 / Question 11.9 for independent
 bases found after arXiv:2611.39150.
 
+## Result (2026-12-10 20:55Z): KL₃ ⇏ KL₂ and incomparability, formalized
+`KLIndep.Separation32.exists_real_kl3_not_kl2` and `KLIndep.kl2_kl3_incomparable` (KLIndep/Incomparable.lean),
+axioms propext, Classical.choice, Quot.sound. Files: KLIndep/{Tower32, Attack32, AttackStrategy32, Hypothesis32,
+AttackRun32, Prob32, Separation32}.lean (binary attacker; ternary blocks modulo 3 on positions apos3 m with
+3^(apos3 m + 1) = 9^(texp2 m); 9^(2^k) ≡ 1 + 2^(k+3) mod 2^(k+4); carry fractions near 1/2; capital ×3/2 or ×1/2).
+
 ## Formalization plan for Theorem A (2 vs 3)
 1. DONE KLIndep/Expansion.lean: digitNat, expansion, expansion_pow_eq_baseView.
 2. DONE KLIndep/Real.lean: realOf, expansion_realOf, KLReal, MLReal, NotEventuallyTop.
@@ -109,8 +115,7 @@ bases found after arXiv:2611.39150.
    KLBase/StatementIndependent.lean after the audit.
 
 ## Next steps
-1. Converse direction KL₃ ⇏ KL₂: ternary blocks (𝔭 = 3), binary attacker, tower with
-   9^(2^k) ≡ 1 + 2^(k+3) (mod 2^(k+4)); carry probabilities near 1/2.
+1. DONE converse KL₃ ⇏ KL₂ (2026-12-10 20:55Z).
 2. Phase 0 audit: computable reals in no KL_b; ML_b independent of b; ML ⇒ KL (easy);
    b = 2 agreement (easy); then freeze KLBase/StatementIndependent.lean.
 3. Clean lint warnings (line length, deprecations) in KLIndep.
