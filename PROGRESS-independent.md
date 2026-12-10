@@ -22,7 +22,8 @@
 - BMN, arXiv:1104.4465 (Trans. AMS 368 (2016) 581–605): §3.3 cdf/mart correspondence, Thm 3.6, §3.4 Thm 3.7.
 - BHKM, arXiv:0907.2324: Theorem 5 gives TMR = TPR (binary only); TIR ⊊ TMR; PMR ⊇ PPR ⊇ PIR ⊇ KLR.
 - Schmidt, Pacific J. Math. 10 (1960) 661–672; Cassels, Colloq. Math. 7 (1959) 95–101: confirmed.
-- Not yet read: arXiv:2610.13585 ("How far is KL randomness from ML randomness?", Oct 2026).
+- arXiv:2610.13585 (Petrović, "How far is Kolmogorov–Loveland randomness from Martin-Löf randomness?"):
+  read 2026-12-10; binary sequences only, nothing on base dependence.
 
 ## Phase 1 (literature, time box)
 (a) Where BMN fails for adaptive strategies. The conversion runs martingale → measure μ_M → cdf f → base-k
@@ -116,6 +117,14 @@ MLRandom and baseView verbatim, defines `expansion b x` (digit n = ⌊b^(n+1) x�
   `klReal_two_iff_partialKLRandom_baseView` (KLBase.KLRandom / PartialKLRandom (2^1) of KLBase.baseView 1 of the
   bit sequence), `klReal_two_iff_klr` (klr's KolmogorovLovelandRandom), `mlReal_two_iff_klr`.
 - Agreement of the restated definitions with the originals: KLIndep/Agreement.lean.
+
+## Scope of the blind-spot method (2026-12-10)
+The misleading-code bound sums λ^rank over programs; the Liu–Meng construction gives rank ≥ 2|p| + n + 1,
+so 2λ² < 1 is needed. Dirichlet: for any carry fraction u, some d < b′ has ‖d·u‖ ≤ 1/b′, so λ ≥ 1 − 1/b′ and
+2λ² < 1 forces b′ ≤ 3. With the existing construction: KL_b ⇏ KL_3 for 3 ∤ b and KL_b ⇏ KL_2 for odd b are
+reachable (towers via b² ≡ 1 (mod 3) with LTE, resp. b^ord ≡ 1 (mod 2^s)); formalized for b = 2, 3 and,
+through KL_b ⇒ KL_(b^a), for b = 2^a, 3^a (KLIndep/Corollaries.lean). Larger attacker bases need a description
+budget K|p| in the construction. Documentation: docs/independent-bases.md.
 
 ## Formalization plan for Theorem A (2 vs 3)
 1. DONE KLIndep/Expansion.lean: digitNat, expansion, expansion_pow_eq_baseView.

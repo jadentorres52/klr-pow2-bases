@@ -1,0 +1,100 @@
+# KL randomness of reals in bases 2 and 3 is incomparable (branch `independent-bases`)
+
+## Result
+
+There is a real in [0,1) whose binary expansion is Kolmogorov–Loveland random while its ternary
+expansion is not, and a real in [0,1) whose ternary expansion is KL random while its binary expansion
+is not. This holds for total and for partial computable nonmonotonic strategies. It answers
+Kjos-Hanssen's Remark 11.10 / Question 11.9 (arXiv:2611.39150) for the multiplicatively independent
+bases 2 and 3, in both directions.
+
+```lean
+-- KLBase/StatementIndependent.lean (imports Mathlib only)
+def IndependentStatement : Prop :=
+  (∃ x : ℝ, 0 ≤ x ∧ x < 1 ∧ KLReal 2 x ∧ ¬KLReal 3 x) ∧
+    (∃ x : ℝ, 0 ≤ x ∧ x < 1 ∧ KLReal 3 x ∧ ¬KLReal 2 x)
+
+-- KLIndep/Main.lean
+theorem KLBase.Independent.independentStatement : IndependentStatement
+theorem KLBase.Independent.independentStatementPartial : IndependentStatementPartial
+```
+
+`KLReal b x := KLRandom b (expansion b x)`, where digit `n` (from 0) of `expansion b x` is
+`⌊b^(n+1) x⌋₊ mod b` (for `x ∈ [0,1)`: the expansion not ending in `b - 1`s), and `KLRandom` is the
+repository's KL randomness over `Fin q` (total computable nonmonotonic strategies with uniformly
+computable fair capital; success = unbounded capital), copied verbatim from
+`KLBase/StatementGeneral.lean`.
+
+Corollaries (`KLIndep/Corollaries.lean`): for every `a ≥ 1`, KL in base `2^a` does not imply KL in
+base 3, and KL in base `3^a` does not imply KL in base 2 (e.g. 4 ⇏ 3, 9 ⇏ 2).
+
+## Checking
+
+`scripts/check-independent.sh`: builds `KLIndep`, scans `KLIndep/` and the statement file for `sorry`,
+`admit`, `native_decide`, `implemented_by`, `extern`, `unsafe`, `axiom` (none), prints the imports and
+sha256 of the frozen statement file (2b06be7896082e599a5f108a59e38d408a80e76ec44cd43eece4cc473407f3a9),
+and runs `scripts/AxiomCheckIndependent.lean`. Every listed theorem depends only on `propext`,
+`Classical.choice`, `Quot.sound`. The build has no warnings in `KLIndep`.
+
+## Audit of the definitions (all proved, `KLIndep/Main.lean`)
+
+| statement | meaning | proof |
+|---|---|---|
+| `computableNotKLStatement` | computable reals are KL random in no base `b ≥ 2` | `KLIndep/ComputableReal.lean` |
+| `mlBaseInvariantStatement` | `MLReal b x ↔ MLReal c x` for `b, c ≥ 2`, all real `x` | `KLIndep/MLInvariance.lean` |
+| `mlImpliesKLStatement` | `MLReal b x → KLReal b x` | `KLGen.general_klRandom_of_mlRandom` |
+| `expansionBaseViewStatement` | `expansion (b^k) x = baseView b k (expansion b x)` | `KLIndep/Expansion.lean` |
+| `partialTotalRealStatement` | `PartialKLReal b x ↔ KLReal b x` | `KLBase.partialKLRandom_iff_klRandom` |
+| `mlRealExistsStatement` | some `x ∈ [0,1)` is ML random in every base | ML-random `Fin 2` sequence + invariance |
+| `klReal_two_iff_*`, `mlReal_two_iff_klr` | for `b = 2`: `KLBase.KLRandom`, `KLBase.PartialKLRandom` (also of `KLBase.baseView 1` of the bit sequence), klr's `KolmogorovLovelandRandom` / `MartinLofRandom` | `KLIndep/Agreement.lean`, KLBase/KLGen agreement lemmas |
+
+The free corollary of Kjos-Hanssen's Cor. 1.3 is stated and proved in both forms
+(`freeCorollaryStatement`, `freeCorollaryFourTwoStatement`).
+
+## Proof of KL₂ ⇏ KL₃ (the converse is symmetric)
+
+Full write-up: `docs/independent-attack.md`, section "Final design and complete proof".
+
+1. **Tower** (`KLIndep/Tower.lean`). `rho 0 = 5`, `rho (i+1) = 2·3^(rho i) + 6`; `texp m = Σ_{i≤m} 3^(rho i − 1)`,
+   `apos m = 2·texp m − 1`, so `2^(apos m + 1) = 4^(texp m)`. With `4^(3^k) ≡ 1 + 3^(k+1) (mod 3^(k+2))`:
+   for `i ≤ m` and `e ∈ {1, 2, N−1, N−2}`, `N = 3^(rho i + 1)`, the fraction `e·2^(apos m + 1) mod N` lies in
+   `[0.32 N, 0.68 N]` (`frac_bounds`).
+2. **Measure** (`KLIndep/SetPools.lean`, `KLGen.ConfinedStageConstruction`). The binary Liu–Meng block
+   law with every block support inside `{apos m}`; almost every `X` is KL random in base 2, and every
+   block `n` has a program `p` and an affine code `c` with `2|p| + n + 1 ≤ rank c`.
+3. **Attacker** (`KLIndep/Attack.lean`, `KLIndep/AttackStrategy.lean`): a total computable base-3
+   strategy (`KLIndep.Attack.attacker : General.Strategy 3`). It reads every ternary digit except one
+   blind spot `rho i`; it runs programs (`Code.evaln`) until an *eligible* code (valid, rank
+   ≥ 2|p| + i + 10, nonzero columns among `{apos m : m ≥ i}`) leaves exactly one of the three hypotheses
+   for the blind spot whose binary prefix is decided and satisfies the code; then it reads the blind spot
+   and stakes half its capital on that hypothesis (capital `2^wins / 2^losses`).
+4. **Hypotheses are shifts** (`KLIndep/Hypothesis.lean`): changing ternary digit `rho i` by `d` moves
+   `x` by `d·3^−(rho i + 1)`; the binary digits of the shifted real at `apos m` are
+   `X + ⌊2^(apos m + 1)·e/N⌋ + carry (mod 2)` (`KLIndep/Carry.lean`).
+5. **Misleading codes are rare** (`KLIndep/ShiftCode.lean`, `KLIndep/RankBound.lean`,
+   `KLIndep/Slice.lean`, `KLIndep/Prob23.lean`): couple each carry with a window of `apos m + 7` free
+   digits; the carries are independent with probability ≤ 0.69 of any value, so a code of rank `r` is
+   satisfied by a wrong hypothesis with probability ≤ 0.69^r. Since `2·0.69² < 1` this sums over all
+   programs; Borel–Cantelli gives finitely many wrong bets almost surely (`ae_eventually_not_misled`).
+6. **Every blind spot is resolved** (`KLIndep/Separation23.lean`): the true blocks with support beyond
+   `rho i` are eventually examined and are satisfied only by the true hypothesis, almost surely.
+7. **Conclusion** (`exists_kl2_not_kl3`, `exists_real_kl2_not_kl3`): infinitely many right bets and
+   finitely many wrong ones make the capital unbounded, so the ternary expansion of
+   `x = Σ X_n 2^−(n+1)` is not KL random, while its binary expansion `X` is.
+
+KL₃ ⇏ KL₂ (`KLIndep/*32.lean`): ternary blocks modulo 3 on positions `apos3 m` with
+`3^(apos3 m + 1) = 9^(texp2 m)`, `9^(2^k) ≡ 1 + 2^(k+3) (mod 2^(k+4))`, a binary attacker with blind
+spots `rho2 i` (`rho2 0 = 8`, `rho2 (i+1) = 4·2^(rho2 i) + 10`), carry fractions near 1/2, capital
+`3^wins / 2^(wins + losses)`.
+
+## Scope
+
+The error bound sums `λ^rank` over all programs, and the Liu–Meng construction only guarantees
+`rank ≥ 2|p| + n + 1`, so the carries must take each value with probability `λ` where `2λ² < 1`. A
+blind-spot shift in base `b′` moves the real by `d·b′^-(β+1)` with `0 < |d| < b′`; by Dirichlet's
+approximation theorem some such multiple of any fraction lies within `1/b′` of an integer, so
+`λ ≥ 1 − 1/b′`, and `2λ² < 1` forces `b′ ≤ 3`. With the existing construction the method therefore
+gives separations `KL_b ⇏ KL_b′` only for attacker bases `b′ ∈ {2, 3}` with `b′ ∤ b`: formalized here
+for `b = 2` and `b = 3`, and by `KL_b ⇒ KL_(b^a)` for `b = 2^a`, `3^a`. Larger attacker bases (pairs such
+as (2, 6), (3, 4), (2, 9)) need a construction with a larger description budget `K|p|`; pairs in which
+every prime factor of `b′` divides `b` (such as (6, 2)) are out of reach of the blind-spot method.

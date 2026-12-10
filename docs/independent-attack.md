@@ -1,7 +1,7 @@
 # Blind-spot recognition: KL randomness in bases 2 and 3 is incomparable (proof plan)
 
-Status (2026-12-10, revised): complete proof in the next section. Formalization in progress
-(KLIndep/SetPools.lean done). If the lemmas hold, this answers
+Status (2026-12-10 21:30Z): complete proof in the next section, fully formalized for (2, 3) and (3, 2)
+(`KLBase.Independent.independentStatement`; overview in docs/independent-bases.md). If the lemmas hold, this answers
 Kjos-Hanssen's Remark 11.10 for 2 and 3 in both directions. With the repository's dependent-base
 theorem, it answers his Question 11.9 for every pair (b, b′) in which b′ has a prime factor not dividing b.
 
