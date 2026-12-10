@@ -118,6 +118,15 @@ MLRandom and baseView verbatim, defines `expansion b x` (digit n = ⌊b^(n+1) x�
   bit sequence), `klReal_two_iff_klr` (klr's KolmogorovLovelandRandom), `mlReal_two_iff_klr`.
 - Agreement of the restated definitions with the originals: KLIndep/Agreement.lean.
 
+## Result (2026-12-10 21:55Z): general theorem, attacker bases 2 and 3
+`KLBase.Independent.independentGeneralStatement` (KLBase/StatementIndependentGeneral.lean, sha256 1702a2c0…28999d;
+proof KLIndep/MainGeneral.lean): for q ∈ {2, 3} and every b ≥ 2 with q ∤ b, ∃ x ∈ [0,1), KL_b x ∧ ¬KL_q x (also
+for partial strategies). Generic development KLIndep/Gen/{Tower, Attack, AttackStrategy, Hypothesis, AttackRun,
+Prob, Separation}.lean: tower from LTE for u = b² = 1 + q^s y (s = exponent of q in b² − 1, found by
+Nat.findGreatest), base-b Liu–Meng blocks over Z/p with p = minFac b, unique-witness verdict over q hypotheses
+(countLast), capital ((q+1)/2)^wins / 2^losses. Axioms propext, Classical.choice, Quot.sound.
+Literature re-checked 2026-12-10 21:56Z: nothing beyond arXiv:2611.39150 on KL base dependence.
+
 ## Scope of the blind-spot method (2026-12-10)
 The misleading-code bound sums λ^rank over programs; the Liu–Meng construction gives rank ≥ 2|p| + n + 1,
 so 2λ² < 1 is needed. Dirichlet: for any carry fraction u, some d < b′ has ‖d·u‖ ≤ 1/b′, so λ ≥ 1 − 1/b′ and

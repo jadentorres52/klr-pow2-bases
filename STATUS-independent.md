@@ -8,3 +8,4 @@
 2026-12-10 20:57Z | Phase 5 | KL2 and KL3 incomparable for reals, both directions formalized (kl2_kl3_incomparable, standard axioms); next: Phase 0 audit + freeze | sorry 0
 2026-12-10 21:26Z | Phase 0/5 | audit done and statement frozen (KLBase/StatementIndependent.lean, sha 2b06be78); independentStatement + audit theorems proved, standard axioms | sorry 0
 2026-12-10 21:52Z | Phase 5+ | generalizing the attack to q in {2,3}, q not dividing b: Gen/Tower, Attack, AttackStrategy, Hypothesis, AttackRun compile; next: Gen/Prob, Gen/Separation | sorry 0
+2026-12-10 21:58Z | Phase 5+ | general theorem formalized: q in {2,3}, q not dividing b => KL_b does not imply KL_q (independentGeneralStatement, standard axioms) | sorry 0

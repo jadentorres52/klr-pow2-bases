@@ -28,6 +28,28 @@ computable fair capital; success = unbounded capital), copied verbatim from
 Corollaries (`KLIndep/Corollaries.lean`): for every `a ≥ 1`, KL in base `2^a` does not imply KL in
 base 3, and KL in base `3^a` does not imply KL in base 2 (e.g. 4 ⇏ 3, 9 ⇏ 2).
 
+**General theorem** (`KLBase/StatementIndependentGeneral.lean`, sha256 1702a2c0…28999d, which imports
+only the first statement file; proof `KLIndep/MainGeneral.lean` from the generic development
+`KLIndep/Gen/*.lean`): for `q ∈ {2, 3}` and every base `b ≥ 2` with `q ∤ b`, some real in `[0,1)` is
+KL random in base `b` and not in base `q`, for total and for partial strategies. So every odd base
+fails to imply base 2, and every base not divisible by 3 fails to imply base 3
+(`exists_klReal_odd_not_two`, `exists_klReal_not_three`).
+
+```lean
+def IndependentGeneralStatement : Prop :=
+  ∀ (q b : ℕ) [NeZero q] [NeZero b], (q = 2 ∨ q = 3) → 2 ≤ b → ¬q ∣ b →
+    ∃ x : ℝ, 0 ≤ x ∧ x < 1 ∧ KLReal b x ∧ ¬KLReal q x
+theorem KLBase.Independent.independentGeneralStatement : IndependentGeneralStatement
+```
+
+The generic tower: `u = b²` satisfies `u = 1 + q^s y` with `q ∤ y` (`s ≥ 1`, and `s ≥ 3` when `q = 2`);
+lifting the exponent gives `u^(q^k) = 1 + q^(s+k) (y + q z)`; with `rho 0 = s + 9`,
+`rho (i+1) = b² q^(rho i) + s + 10`, `texp m = Σ_{i≤m} q^(rho i − s)` and `apos m = 2 texp m − 1`,
+`b^(apos m + 1) mod q^(rho i + 1) = vfac i + q^(rho i) (y mod q)`, which puts every carry fraction of a
+blind-spot shift in `[0.32, 0.68]`. The blocks are base-`b` Liu–Meng blocks over `Z/p` for the least
+prime `p ∣ b`; the attacker stakes so that a right bet multiplies its capital by `(q + 1)/2` and a wrong
+one by `1/2`.
+
 ## Checking
 
 `scripts/check-independent.sh`: builds `KLIndep`, scans `KLIndep/` and the statement file for `sorry`,
@@ -94,7 +116,7 @@ The error bound sums `λ^rank` over all programs, and the Liu–Meng constructio
 blind-spot shift in base `b′` moves the real by `d·b′^-(β+1)` with `0 < |d| < b′`; by Dirichlet's
 approximation theorem some such multiple of any fraction lies within `1/b′` of an integer, so
 `λ ≥ 1 − 1/b′`, and `2λ² < 1` forces `b′ ≤ 3`. With the existing construction the method therefore
-gives separations `KL_b ⇏ KL_b′` only for attacker bases `b′ ∈ {2, 3}` with `b′ ∤ b`: formalized here
-for `b = 2` and `b = 3`, and by `KL_b ⇒ KL_(b^a)` for `b = 2^a`, `3^a`. Larger attacker bases (pairs such
+gives separations `KL_b ⇏ KL_b′` exactly for attacker bases `b′ ∈ {2, 3}` with `b′ ∤ b`, and all of
+these are formalized (the general theorem above). Larger attacker bases (pairs such
 as (2, 6), (3, 4), (2, 9)) need a construction with a larger description budget `K|p|`; pairs in which
 every prime factor of `b′` divides `b` (such as (6, 2)) are out of reach of the blind-spot method.
