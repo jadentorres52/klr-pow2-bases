@@ -112,6 +112,45 @@ Write δ = d·b′^{−β} (0 < |d| < b′), and let x + δ be computed mod 1.
   The worst case is a code that reuses a block's support and matrix with a different syndrome. There D
   gives 𝔭^{−r_j}(1 + o(1)) for each fixed syndrome.
 
+## Removing the number theory from Lemma E (revised plan)
+
+Lemma E as stated needs the binary digits of d/3^β to be non-degenerate at the positions of an
+*arbitrary* support. For a single blind spot just above the block, that is a question about the digits
+of powers of 2 in base 3, which nobody can prove. Two changes avoid it:
+
+1. **Reserved blind spots on a tower.** The attacker fixes in advance a computable, very sparse set of
+   ternary positions ρ_1 < ρ_2 < … (say ρ_{k+1} = 3^{3ρ_k}). It never reads them except to resolve,
+   reads every other position in order, and treats all unread reserved digits above a block as the
+   unknowns: 3^k hypotheses for a block in window k. A resolution reads one reserved digit whose value
+   is the same in every consistent hypothesis. Each window has one fresh reserved digit, so there are
+   infinitely many resolutions.
+2. **Supports in a residue class.** We choose the measure, through the pool supply A of
+   `exists_sequence`. Put every support of a block in window k = [3^{2ρ_k}, 1.58·ρ_{k+1} − g] inside one
+   residue class z ≡ ρ*_k (mod P_k = 2·3^{ρ_k − 1}), with positions spaced at least g apart. Since 2 is
+   a primitive root modulo every 3^m, 2^z mod 3^{ρ_k} = u_k for every such z, where u_k is any unit we
+   like. For a shift Δ_e = Σ_{i≤k} e_i·3^{−ρ_i} (e ≠ 0, |e_i| ≤ 2), every support position has the
+   *same* carry probability φ(e) = frac(u_k·N_e/3^{ρ_k}) with N_e = Σ e_i 3^{ρ_k − ρ_i}. For each e,
+   at most a fraction ≈ 2η of the units are bad, so with η = 5^{−k}/4 some u_k makes all 5^k − 1 shifts
+   generic. The only arithmetic used is that 2 is a primitive root mod 3^m (it is mod 9, hence mod all
+   3^m).
+   Direction 3 ⇏ 2: use binary reserved digits and ternary blocks. 3 generates the index-2 subgroup of
+   (Z/2^ρ)^× (units ≡ 1, 3 mod 8), which is still large enough for the counting.
+
+What remains to check for this design:
+* PoolSupply for the confined supply. The supply must produce good pools of every large size M inside A n.
+  Take A n = ∪_{k ≥ k(n)} (window k ∩ class_k) and let the pool program put each pool inside a single
+  window large enough for M. This needs the computable-pool construction (Lemma 3) on an arbitrary
+  infinite computable set of positions, which the existing proof should allow; not yet checked.
+* Lemma F with characters. For a code c = (S′, B′, s′) and w = uB′, the character of the shifted point is
+  (−1)^{w·δ}·E[(−1)^{w·x_{S′}}]·E[(−1)^{w·carries}], up to O(|S′|·2^{−g}) from carry chains crossing
+  gaps. The middle factor vanishes unless w is zero on free positions and its restriction to each
+  block support lies in that block's row space. Then the support of w has weight ≥ d_min(B_j), of order
+  r_j², and the carry factor is ≤ (1 − 2η)^{d_min}. So
+  P(x + δ ∈ E(c)) ≤ 𝔭^{−rank c} + (1 − 2η)^{d_min} + O(|S′|2^{−g}).
+  The second term occurs only for codes aligned with a block, at most 2^{(r_j − θ)/2} per block, so the
+  sum over codes converges once r_j ≫ 5^{k}. Liu–Meng's candidate matrices need a minimum-distance
+  bound; Lemma 4's rank-under-masks property is close to this but not the same, so this is to be checked.
+
 ## Numerical evidence (exact engine, scripts/independent)
 
 * E3: with r ≥ 4, a single skipped coarse ternary digit is determined by the block given all other
