@@ -83,8 +83,22 @@ e5_syndrome_spread,e6_strategies,e6b_strategies_dirB}.py; data in scripts/indepe
 - Syndrome choice against a Ville potential: handles everything before the horizon (Lemma S). The open part
   is after the horizon.
 
+## Formalization plan for Theorem A (2 vs 3)
+1. KLIndep/Expansion.lean (drafted): digitNat, expansion, floor_pow_succ, floor_pow_add_mod,
+   expansion_pow_eq_baseView. Not yet compiled (waiting for Mathlib).
+2. KLIndep/Real.lean: KLReal b x, MLReal b x; the real of a digit sequence and its expansion
+   (expansion b (val Y) = Y unless Y ends in b−1's); computable reals are not KLReal (KLBase.Audit).
+3. KLIndep/Supply.lean: the confined pool supply A (tower windows ∩ residue classes, spaced) and its
+   PoolSupply proof (adapt PoolConstruction / computable pools to a computable infinite position set).
+4. KLIndep/Carries.lean: digits of x + δ (Lemma T, carries, gaps); characters of the shifted point
+   under the block law; Lemmas D and F.
+5. KLIndep/Attack.lean: the reserved-tower recognizer as a total computable `Strategy`, using
+   AffineDescription.run for the enumeration; Borel–Cantelli for errors; success a.s.
+6. KLIndep/Main.lean: ∃ x ∈ [0,1), KLReal 2 x ∧ ¬KLReal 3 x, and the converse; statement frozen in
+   KLBase/StatementIndependent.lean after the audit.
+
 ## Next steps
-1. Prove Lemmas T, C2, E, D, F in full (paper), choosing the pool supply in `exists_sequence` so supports
-   have large gaps.
+1. Prove Lemmas T, C2, D, F in full on paper for the confined supply (Lemma E is replaced by the
+   residue-class design; see docs/independent-attack.md).
 2. Phase 0 in Lean once Mathlib is built: expansions, KL_b/ML_b on reals, baseView agreement, free corollary.
 3. Formalize the attack strategy and Theorem A on top of `KLGen.ConfinedStageConstruction.exists_sequence`.
