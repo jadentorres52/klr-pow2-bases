@@ -127,7 +127,7 @@ Nat.findGreatest), base-b Liu–Meng blocks over Z/p with p = minFac b, unique-w
 (countLast), capital ((q+1)/2)^wins / 2^losses. Axioms propext, Classical.choice, Quot.sound.
 Literature re-checked 2026-12-10 21:56Z: nothing beyond arXiv:2611.39150 on KL base dependence.
 
-## Result (2026-12-10 22:40Z): all coprime pairs
+## Result (2026-12-10 22:35Z): all coprime pairs
 `KLBase.Independent.independentCoprimeStatement` (KLBase/StatementIndependentCoprime.lean, sha256 875f476f…ddfde16b,
 imports only KLBase.StatementIndependent; proof KLIndep/MainCoprime.lean): for coprime q, b ≥ 2, ∃ x ∈ [0,1),
 KL_b x ∧ ¬KL_q x (also partial strategies), hence KL_b and KL_q incomparable (`incomparableCoprimeStatement`).
@@ -137,7 +137,7 @@ Separation}.lean (tower modulo composite q from a base case b^n = 1 + q^t W, gcd
 LTE at each prime of q; carry bound (4q−1)/(4q); budget K = 8q; 2·λ^(8q) < 1). Axioms propext, Classical.choice,
 Quot.sound. Literature re-checked 2026-12-10 22:38Z: nothing after arXiv:2611.39150 on base dependence of KL.
 
-## Result (2026-12-10 22:55Z): base b against base P·b^k, and common roots
+## Result (2026-12-10 22:52Z): base b against base P·b^k, and common roots
 `KLBase.Independent.independentMixedStatement` (KLBase/StatementIndependentMixed.lean, sha256 af9e92c2…cd0f954,
 imports only KLBase.StatementIndependent; proof KLIndep/MainMixed.lean): for b ≥ 2, P ≥ 2 coprime to b, k ≥ 0,
 ∃ x ∈ [0,1), KL_b x ∧ ¬KL_(P b^k) x (also partial strategies); `independentRootStatement`: b = r^y, q = P r^x,
@@ -186,7 +186,7 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
 2. DONE Phase 0 audit and freeze (2026-12-10 21:20Z).
 3. DONE lint cleanup (no warnings in KLIndep).
 4. DONE general theorem for attacker bases q ∈ {2, 3}, q ∤ b (2026-12-10 21:55Z).
-5. DONE (2026-12-10 22:40Z), more generally than planned: every attacker base q coprime to b. Plan as it was:
+5. DONE (2026-12-10 22:35Z), more generally than planned: every attacker base q coprime to b. Plan as it was:
    (a) Description budget K|p| instead of 2|p|. The budget in the Liu–Meng construction is an eventual
        statement in the rank r (Klr.StageProgramLength.eventually_programFor_stage_budget; program length is
        O(size r)), so it holds for every constant K; the constant 2 is hard-coded in StagePrepared.program_budget,
@@ -196,7 +196,7 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
        d·b′^-(β+1), 0 < d < b′, has carry fraction within 1/b′ − ε of an integer at worst: λ = 1 − 1/(2b′),
        and K with 2λ^K < 1. Generalize ShiftCode.law_coupledEvent_le from 69/100 to a general λ.
    Composite b′ with two distinct primes (6, 10, …) and pairs with every prime of b′ dividing b (6 → 2) stay open.
-6. DONE (2026-12-10 22:55Z): q = P·b^k (KLIndep/Gen3) and common roots (b = r^y, q = P r^x).
+6. DONE (2026-12-10 22:52Z): q = P·b^k (KLIndep/Gen3) and common roots (b = r^y, q = P r^x).
 7. DONE (2026-12-10 23:11Z): radical criterion (every pair with a prime of q not dividing b), KLIndep/Gen4.
 8. OPEN: rad(q) ⊆ rad(b) with q not a power of a root of b, e.g. (b, q) = (6, 2), (6, 4), (12, 18), (10, 4): is
    KL_b ⊆ KL_q? A binary blind-spot shift is an exact base-6 shift, so the parity constraints of base-6 blocks
