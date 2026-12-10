@@ -28,10 +28,11 @@ open scoped ENNReal BigOperators
 variable {𝔯 : ℕ} [NeZero 𝔯]
 
 /-- **Independence** of events on pairwise disjoint coordinate sets. -/
-theorem uniform_iInter {ι : Type*} [DecidableEq ι] (T : Finset ι) (G : ι → Finset ℕ)
+theorem uniform_iInter {ι : Type*} (T : Finset ι) (G : ι → Finset ℕ)
     (hG : (T : Set ι).PairwiseDisjoint G) (E : ι → Set (ℕ → Fin 𝔯))
     (hE : ∀ i ∈ T, DependsOn (fun X : ℕ → Fin 𝔯 => X ∈ E i) (G i : Set ℕ)) :
     uniformMeasure 𝔯 (⋂ i ∈ T, E i) = ∏ i ∈ T, uniformMeasure 𝔯 (E i) := by
+  classical
   induction T using Finset.induction_on with
   | empty => simp
   | insert a T ha ih =>
@@ -130,7 +131,7 @@ theorem uniform_window [NeZero b] (s g : ℕ) (p : ℕ → Prop) [DecidablePred 
     omega
   have hset : {X | p (winVal X s g)} = {X | coordinateDigits e X ∈ S} := by
     ext X
-    show p (winVal X s g) ↔ p (finFunctionFinEquiv (coordinateDigits e X))
+    change p (winVal X s g) ↔ p (finFunctionFinEquiv (coordinateDigits e X))
     rw [winVal, prefixVal_eq_finFunction, hfun X]
   rw [hset, uniformMeasure_coordinate_event e he, Fintype.card_fin]
   congr 2
@@ -316,7 +317,8 @@ theorem rank_bound {S : Finset ℕ} {r : ℕ}
         intro Y hY
         simp only [Set.mem_iInter, Set.mem_ofPred_eq]
         intro t ht
-        have hagree : (fun s : S => κ s.val (merge I X Y)) = (fun s : S => κ s.val (merge I X Y₀)) := by
+        have hagree : (fun s : S => κ s.val (merge I X Y)) =
+            (fun s : S => κ s.val (merge I X Y₀)) := by
           apply hinj
           · intro s hs
             apply hdep_eq s.val s.property

@@ -46,7 +46,7 @@ theorem five_le_rho (i : ℕ) : 5 ≤ rho i := by
   | succ i => simp only [rho]; omega
 
 theorem rho_lt_succ (i : ℕ) : rho i < rho (i + 1) := by
-  show rho i < 2 * 3 ^ rho i + 6
+  change rho i < 2 * 3 ^ rho i + 6
   have := Nat.lt_pow_self (show 1 < 3 by norm_num) (n := rho i)
   omega
 
@@ -236,7 +236,8 @@ theorem primrec_rho : Primrec rho := by
   | succ n ih => simp only [rho, ← ih]
 
 theorem primrec_texp : Primrec texp := by
-  have h := Primrec.nat_rec₁ (3 ^ (rho 0 - 1)) (f := fun (n : ℕ) (t : ℕ) => t + 3 ^ (rho (n + 1) - 1))
+  have h := Primrec.nat_rec₁ (3 ^ (rho 0 - 1))
+    (f := fun (n : ℕ) (t : ℕ) => t + 3 ^ (rho (n + 1) - 1))
     (Primrec.nat_add.comp Primrec.snd (primrec_pow.comp (Primrec.const 3)
       (Primrec.nat_sub.comp (primrec_rho.comp (Primrec.succ.comp Primrec.fst))
         (Primrec.const 1)))).to₂

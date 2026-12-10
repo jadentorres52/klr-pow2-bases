@@ -72,7 +72,8 @@ theorem hyp_eq_fract2 {x : ℝ} (hx0 : 0 ≤ x) (hx1 : x < 1) (β : ℕ) (h : Fi
 /-- The list of the first `f` digits. -/
 def prefixList2 (Z : ℕ → Fin 2) (f : ℕ) : List ℕ := (List.range f).map (fun n => (Z n : ℕ))
 
-theorem val2_prefixList22 (Z : ℕ → Fin 2) (f : ℕ) : Attack32.val2 (prefixList2 Z f) = prefixVal 2 Z f := by
+theorem val2_prefixList2 (Z : ℕ → Fin 2) (f : ℕ) :
+    Attack32.val2 (prefixList2 Z f) = prefixVal 2 Z f := by
   induction f with
   | zero => rfl
   | succ f ih =>
@@ -97,7 +98,7 @@ theorem tritsOf_lowTer_eq {Z : ℕ → Fin 2} (hZ : NotEventuallyTop 2 Z) (f w :
       (List.range w).map (fun j => (expansion 3 (by norm_num) (realOf 2 Z) j : ℕ)) := by
   set y := realOf 2 Z
   set V := prefixVal 2 Z f
-  have hV : Attack32.val2 (prefixList2 Z f) = V := val2_prefixList22 Z f
+  have hV : Attack32.val2 (prefixList2 Z f) = V := val2_prefixList2 Z f
   have hsplit := pow_mul_realOf_tail (b := 2) (by norm_num) Z f
   have ht0 := realOf_nonneg (b := 2) (by norm_num) (tailSeq Z f)
   have ht1 := realOf_tail_lt_one (b := 2) (by norm_num) hZ f
@@ -167,7 +168,7 @@ theorem eventually_decided2 {Z : ℕ → Fin 2} (hZ : NotEventuallyTop 2 Z) (w :
   obtain ⟨F, hF⟩ := pow_unbounded_of_one_lt ((3 : ℝ) ^ w / d) (show (1 : ℝ) < 2 by norm_num)
   refine ⟨F, fun f hf => ?_⟩
   set V := prefixVal 2 Z f
-  have hV : Attack32.val2 (prefixList2 Z f) = V := val2_prefixList22 Z f
+  have hV : Attack32.val2 (prefixList2 Z f) = V := val2_prefixList2 Z f
   have hsplit := pow_mul_realOf_tail (b := 2) (by norm_num) Z f
   have ht0 := realOf_nonneg (b := 2) (by norm_num) (tailSeq Z f)
   have ht1 := realOf_tail_lt_one (b := 2) (by norm_num) hZ f

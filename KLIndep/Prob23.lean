@@ -61,7 +61,8 @@ theorem window_not_apos (m : ℕ) {q : ℕ} (hq : q ∈ windowCoords (apos m) (g
     omega
 
 theorem windows_disjoint {m m' : ℕ} (hne : m ≠ m') :
-    Disjoint (windowCoords (apos m) (gapLen (apos m))) (windowCoords (apos m') (gapLen (apos m'))) := by
+    Disjoint (windowCoords (apos m) (gapLen (apos m)))
+      (windowCoords (apos m') (gapLen (apos m'))) := by
   wlog hlt : m < m' generalizing m m'
   · exact (this hne.symm (by omega)).symm
   rw [Finset.disjoint_left]
@@ -96,7 +97,8 @@ theorem shiftSet_lt {i e : ℕ} (he : e ∈ shiftSet i) : 0 < e ∧ e < modN i :
 def badW (N e s : ℕ) : Set (ℕ → Fin 2) := {X | BadWindow X N e s (gapLen s)}
 
 theorem badW_eq (N e s : ℕ) : badW N e s = {X | (fun D => D * N < (N - 2 ^ (s + 1) * e % N) *
-    2 ^ gapLen s ∧ (N - 2 ^ (s + 1) * e % N) * 2 ^ gapLen s < (D + 1) * N) (winVal X s (gapLen s))} :=
+    2 ^ gapLen s ∧ (N - 2 ^ (s + 1) * e % N) * 2 ^ gapLen s < (D + 1) * N)
+      (winVal X s (gapLen s))} :=
   rfl
 
 theorem uniform_badW_le (N e s : ℕ) :
@@ -267,8 +269,8 @@ theorem misled_subset (i : ℕ) :
     exact this
   simp only [Set.mem_iUnion]
   refine ⟨e, he, p, c, ⟨hc, helig⟩, hX, ?_⟩
-  have : hypSeq (Yof X) (rho i) h = Function.update (expansion 3 (by norm_num) (realOf 2 X)) (rho i) h :=
-    rfl
+  have : hypSeq (Yof X) (rho i) h =
+      Function.update (expansion 3 (by norm_num) (realOf 2 X)) (rho i) h := rfl
   rw [this, hshift] at hmem
   unfold modN
   exact hmem
@@ -388,14 +390,16 @@ theorem law_misled_le (hconf : ∀ n, ∀ p ∈ (B n).support, p ∈ Set.range a
           ⋃ (p : List Bool), ⋃ (c : Data),
             ⋃ (_ : c ∈ AffineDescription.run p ∧ eligible c p.length i = true),
               coupledEvent 2 2 c (modN i) e gapLen) := measure_biUnion_finset_le _ _
-    _ ≤ ∑ e ∈ shiftSet i, (2 * ((2 : ℝ≥0∞)⁻¹) ^ (i + 7) + lam ^ (i + 10) * (1 - 2 * lam ^ 2)⁻¹) := by
+    _ ≤ ∑ e ∈ shiftSet i,
+          (2 * ((2 : ℝ≥0∞)⁻¹) ^ (i + 7) + lam ^ (i + 10) * (1 - 2 * lam ^ 2)⁻¹) := by
         apply Finset.sum_le_sum
         intro e he
         refine (measure_union_le _ _).trans (add_le_add (law_badAll_le B hdis hconf i e) ?_)
         rw [← tsum_programs i]
         refine (measure_iUnion_le _).trans ?_
         exact tsum_le_tsum fun p => law_codes_le B hdis hconf i he p
-    _ = (shiftSet i).card * (2 * ((2 : ℝ≥0∞)⁻¹) ^ (i + 7) + lam ^ (i + 10) * (1 - 2 * lam ^ 2)⁻¹) := by
+    _ = (shiftSet i).card *
+          (2 * ((2 : ℝ≥0∞)⁻¹) ^ (i + 7) + lam ^ (i + 10) * (1 - 2 * lam ^ 2)⁻¹) := by
         rw [Finset.sum_const, nsmul_eq_mul]
     _ ≤ 4 * (2 * ((2 : ℝ≥0∞)⁻¹) ^ (i + 7) + lam ^ (i + 10) * (1 - 2 * lam ^ 2)⁻¹) := by
         gcongr
@@ -413,7 +417,8 @@ theorem tsum_misled_ne_top :
     norm_num at this)
   rw [ENNReal.tsum_mul_left, tsum_add, ENNReal.tsum_mul_left, ENNReal.tsum_mul_right]
   simp_rw [pow_add]
-  rw [ENNReal.tsum_mul_right, ENNReal.tsum_mul_right, ENNReal.tsum_geometric, ENNReal.tsum_geometric]
+  rw [ENNReal.tsum_mul_right, ENNReal.tsum_mul_right, ENNReal.tsum_geometric,
+    ENNReal.tsum_geometric]
   refine ENNReal.mul_ne_top (by norm_num) (ENNReal.add_ne_top.mpr ⟨?_, ?_⟩)
   · refine ENNReal.mul_ne_top (by norm_num) (ENNReal.mul_ne_top ?_ (by simp))
     rw [ENNReal.one_sub_inv_two, inv_inv]; norm_num

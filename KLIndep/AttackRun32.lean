@@ -272,7 +272,7 @@ theorem verdict_spec {c : Data} {D : List ℕ} {f β h : ℕ} (hv : verdict c D 
   obtain ⟨h0, h1⟩ := hdec
   refine ⟨fun h' hh' => by interval_cases h' <;> assumption, ?_⟩
   rcases hs0 : sat c (D.set β 0) f <;> rcases hs1 : sat c (D.set β 1) f <;>
-    simp [hs0, hs1, pick2] at hv <;> subst hv <;>
+    simp only [hs0, hs1, pick2, reduceCtorEq, Option.some.injEq] at hv <;> subst hv <;>
     refine ⟨by assumption, fun h' hh' hne => ?_⟩ <;> interval_cases h' <;> simp_all
 
 /-! ### Success -/
@@ -304,7 +304,8 @@ theorem exists_bet_of_resolves (hres : ∀ i, Resolves Y i) (N : ℕ) :
     | none => rfl
     | some h => exact absurd hd (hcon n hn h)
   -- the index is constant and the frontier grows
-  have hconst : ∀ k, (runSt Y (N + k)).i = (runSt Y N).i ∧ (runSt Y N).f + k ≤ (runSt Y (N + k)).f := by
+  have hconst : ∀ k, (runSt Y (N + k)).i = (runSt Y N).i ∧
+      (runSt Y N).f + k ≤ (runSt Y (N + k)).f := by
     intro k
     induction k with
     | zero => simp
@@ -337,7 +338,7 @@ theorem exists_bet_of_resolves (hres : ∀ i, Resolves Y i) (N : ℕ) :
   have hsearch := searchUpTo_ne_none (show m < (runSt Y n).t by rw [run_t]; omega) hcand
   have hdec : decision (runSt Y n) ≠ none := by
     unfold decision
-    rw [if_pos hβ]
+    rw [ite_eq_left hβ]
     exact hsearch
   exact hdec (hnone n (by omega))
 
@@ -356,7 +357,7 @@ theorem misled_of_wrong_bet (hY : NotEventuallyTop 2 Y) (n : ℕ) {h : ℕ}
   have hβ := rho_lt_of_decision hd
   have h3 := decision_lt hd
   unfold decision at hd
-  rw [if_pos hβ] at hd
+  rw [ite_eq_left hβ] at hd
   obtain ⟨m, _, hc⟩ := searchUpTo_spec hd
   obtain ⟨c, hcode, helig, hv⟩ := candidate_spec hc
   obtain ⟨hdec, hsat, _⟩ := verdict_spec hv

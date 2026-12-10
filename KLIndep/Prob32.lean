@@ -7,8 +7,8 @@ public import KLIndep.Prob23
 # Probability estimates for the base-2 attacker against the ternary confined block law
 
 Throughout, `B` is a family of binary affine blocks with pairwise disjoint supports inside the
-positions `apos3 m`. The window after `apos3 m` has length `apos3 m + 7`; it contains no point of the
-form `apos3 m'`, so its digits are free under the block law.
+positions `apos3 m`. The window after `apos3 m` has length `apos3 m + 7`; it contains no point of
+the form `apos3 m'`, so its digits are free under the block law.
 
 * `law_badWindow_le`: a window takes its single bad value with probability at most `2^-(g)`.
 * `shiftHit_subset`: a shifted real satisfying a code lies in the coupled event or in a bad window.
@@ -62,7 +62,8 @@ theorem window_not_apos (m : ℕ) {q : ℕ} (hq : q ∈ windowCoords (apos3 m) (
     omega
 
 theorem windows_disjoint {m m' : ℕ} (hne : m ≠ m') :
-    Disjoint (windowCoords (apos3 m) (gapLen (apos3 m))) (windowCoords (apos3 m') (gapLen (apos3 m'))) := by
+    Disjoint (windowCoords (apos3 m) (gapLen (apos3 m)))
+      (windowCoords (apos3 m') (gapLen (apos3 m'))) := by
   wlog hlt : m < m' generalizing m m'
   · exact (this hne.symm (by omega)).symm
   rw [Finset.disjoint_left]
@@ -97,7 +98,8 @@ theorem shiftSet_lt {i e : ℕ} (he : e ∈ shiftSet i) : 0 < e ∧ e < modN i :
 def badW (N e s : ℕ) : Set (ℕ → Fin 3) := {X | BadWindow X N e s (gapLen s)}
 
 theorem badW_eq (N e s : ℕ) : badW N e s = {X | (fun D => D * N < (N - 3 ^ (s + 1) * e % N) *
-    3 ^ gapLen s ∧ (N - 3 ^ (s + 1) * e % N) * 3 ^ gapLen s < (D + 1) * N) (winVal X s (gapLen s))} :=
+    3 ^ gapLen s ∧ (N - 3 ^ (s + 1) * e % N) * 3 ^ gapLen s < (D + 1) * N)
+      (winVal X s (gapLen s))} :=
   rfl
 
 theorem uniform_badW_le (N e s : ℕ) :
@@ -270,8 +272,8 @@ theorem misled_subset (i : ℕ) :
     exact this
   simp only [Set.mem_iUnion]
   refine ⟨e, he, p, c, ⟨hc, helig⟩, hX, ?_⟩
-  have : hypSeq (Yof X) (rho2 i) h = Function.update (expansion 2 (by norm_num) (realOf 3 X)) (rho2 i) h :=
-    rfl
+  have : hypSeq (Yof X) (rho2 i) h =
+      Function.update (expansion 2 (by norm_num) (realOf 3 X)) (rho2 i) h := rfl
   rw [this, hshift] at hmem
   unfold modN
   exact hmem
@@ -308,7 +310,8 @@ theorem law_codes_le (hconf : ∀ n, ∀ p ∈ (B n).support, p ∈ Set.range ap
 theorem law_badAll_le (hconf : ∀ n, ∀ p ∈ (B n).support, p ∈ Set.range apos3) (i e : ℕ) :
     BlockProduct.law B hdis (⋃ k : ℕ, badW (modN i) e (apos3 (i + k))) ≤
       2 * ((2 : ℝ≥0∞)⁻¹) ^ (i + 7) := by
-  calc _ ≤ ∑' k : ℕ, BlockProduct.law B hdis (badW (modN i) e (apos3 (i + k))) := measure_iUnion_le _
+  calc _ ≤ ∑' k : ℕ, BlockProduct.law B hdis (badW (modN i) e (apos3 (i + k))) :=
+        measure_iUnion_le _
     _ ≤ ∑' k : ℕ, ((2 : ℝ≥0∞)⁻¹) ^ (i + 7) * ((2 : ℝ≥0∞)⁻¹) ^ k := by
         gcongr with k
         refine (law_badW_le B hdis hconf _ _ _).trans ?_
@@ -354,14 +357,16 @@ theorem law_misled_le (hconf : ∀ n, ∀ p ∈ (B n).support, p ∈ Set.range a
           ⋃ (p : List Bool), ⋃ (c : Data),
             ⋃ (_ : c ∈ AffineDescription.run p ∧ eligible c p.length i = true),
               coupledEvent 3 3 c (modN i) e gapLen) := measure_biUnion_finset_le _ _
-    _ ≤ ∑ e ∈ shiftSet i, (2 * ((2 : ℝ≥0∞)⁻¹) ^ (i + 7) + lam ^ (i + 10) * (1 - 2 * lam ^ 2)⁻¹) := by
+    _ ≤ ∑ e ∈ shiftSet i,
+          (2 * ((2 : ℝ≥0∞)⁻¹) ^ (i + 7) + lam ^ (i + 10) * (1 - 2 * lam ^ 2)⁻¹) := by
         apply Finset.sum_le_sum
         intro e he
         refine (measure_union_le _ _).trans (add_le_add (law_badAll_le B hdis hconf i e) ?_)
         rw [← tsum_programs i]
         refine (measure_iUnion_le _).trans ?_
         exact tsum_le_tsum fun p => law_codes_le B hdis hconf i he p
-    _ = (shiftSet i).card * (2 * ((2 : ℝ≥0∞)⁻¹) ^ (i + 7) + lam ^ (i + 10) * (1 - 2 * lam ^ 2)⁻¹) := by
+    _ = (shiftSet i).card *
+          (2 * ((2 : ℝ≥0∞)⁻¹) ^ (i + 7) + lam ^ (i + 10) * (1 - 2 * lam ^ 2)⁻¹) := by
         rw [Finset.sum_const, nsmul_eq_mul]
     _ ≤ 4 * (2 * ((2 : ℝ≥0∞)⁻¹) ^ (i + 7) + lam ^ (i + 10) * (1 - 2 * lam ^ 2)⁻¹) := by
         gcongr

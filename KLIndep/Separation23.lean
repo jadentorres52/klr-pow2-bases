@@ -68,7 +68,8 @@ theorem irrational_of_klRandom {X : ℕ → Fin 2} (hX : General.KLRandom 2 X) (
     exact_mod_cast (Rat.num_div_den q).symm
   have hd : 0 < d := q.den_pos
   have hcomp : Computable X := by
-    have hform : X = fun n => (⟨(2 ^ (n + 1) * a / d) % 2, Nat.mod_lt _ (by norm_num)⟩ : Fin 2) := by
+    have hform :
+        X = fun n => (⟨(2 ^ (n + 1) * a / d) % 2, Nat.mod_lt _ (by norm_num)⟩ : Fin 2) := by
       funext n
       rw [← hexp]
       apply Fin.ext
@@ -131,7 +132,8 @@ variable (B : ℕ → AffineBlock 2 2)
 def W (n i : ℕ) : Set (ℕ → Fin 2) := ⋃ e ∈ shiftSet i, shiftHit (cc n) (modN i) e
 
 /-- The first block index usable for the blind spot `rho i`. -/
-noncomputable def n0 (i : ℕ) : ℕ := max (i + 9) (BlockProduct.cutoff B ((Finset.range i).image apos))
+noncomputable def n0 (i : ℕ) : ℕ :=
+  max (i + 9) (BlockProduct.cutoff B ((Finset.range i).image apos))
 
 include hdis in
 theorem block_event_nonempty (n : ℕ) : (B n).event.Nonempty := by
@@ -200,7 +202,7 @@ theorem law_W_le (i n L : ℕ) (hn : n0 B i ≤ n) (hL : BlockProduct.cutoff B (
           omega
       _ ≤ ((2 : ℝ≥0∞)⁻¹) ^ (L + 7) * ∑' k : ℕ, ((2 : ℝ≥0∞)⁻¹) ^ k := by
           gcongr
-          exact ENNReal.sum_le_tsum _
+          exact sum_le_tsum _
       _ = 2 * ((2 : ℝ≥0∞)⁻¹) ^ (L + 7) := by
           rw [ENNReal.tsum_geometric, ENNReal.one_sub_inv_two, inv_inv, mul_comm]
   have hsub : W cc n i ⊆ ⋃ e ∈ shiftSet i, (coupledEvent 2 2 (cc n) (modN i) e gapLen ∪

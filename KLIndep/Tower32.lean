@@ -43,7 +43,7 @@ theorem eight_le_rho2 (i : ℕ) : 8 ≤ rho2 i := by
   | succ i => simp only [rho2]; omega
 
 theorem rho2_lt_succ (i : ℕ) : rho2 i < rho2 (i + 1) := by
-  show rho2 i < 4 * 2 ^ rho2 i + 10
+  change rho2 i < 4 * 2 ^ rho2 i + 10
   have := Nat.lt_pow_self (show 1 < 2 by norm_num) (n := rho2 i)
   omega
 

@@ -50,8 +50,10 @@ theorem computable_colNonzero : Computable₂ colNonzero := by
 
 theorem computable_isPoint : Computable₂ isPoint := by
   have h1 := Primrec.nat_le.decide.to_comp.comp
-    (Computable.fst.comp (Computable.fst (α := ℕ × ℕ) (β := ℕ))) (Computable.snd (α := ℕ × ℕ) (β := ℕ))
-  have h2 := Primrec.eq.decide.to_comp.comp (computable_apos.comp (Computable.snd (α := ℕ × ℕ) (β := ℕ)))
+    (Computable.fst.comp (Computable.fst (α := ℕ × ℕ) (β := ℕ)))
+    (Computable.snd (α := ℕ × ℕ) (β := ℕ))
+  have h2 := Primrec.eq.decide.to_comp.comp
+    (computable_apos.comp (Computable.snd (α := ℕ × ℕ) (β := ℕ)))
     (Computable.snd.comp (Computable.fst (α := ℕ × ℕ) (β := ℕ)))
   have h3 := Primrec.not.to_comp.comp (Primrec.and.to_comp.comp h1 h2)
   have hp : Computable₂ (fun (a : ℕ × ℕ) (m : ℕ) => !(decide (a.1 ≤ m) && decide (apos m = a.2))) :=
@@ -86,12 +88,13 @@ theorem computable_eligible :
   exact h.of_eq fun _ => rfl
 
 theorem computable_val3 : Computable val3 := by
-  have h := Primrec.nat_add.comp (Primrec.nat_mul.comp (Primrec.const 3) (Primrec.fst (α := ℕ) (β := ℕ)))
-      Primrec.snd
+  have h := Primrec.nat_add.comp
+    (Primrec.nat_mul.comp (Primrec.const 3) (Primrec.fst (α := ℕ) (β := ℕ))) Primrec.snd
   exact Klr.computable_list_foldl (fun a d : ℕ => 3 * a + d) (h.to_comp.of_eq fun _ => rfl) 0
 
 theorem primrec_bitsOf : Primrec₂ bitsOf := by
-  have h1 := Primrec.nat_sub.comp (Primrec.nat_sub.comp (Primrec.fst.comp (Primrec.fst (α := ℕ × ℕ) (β := ℕ)))
+  have h1 := Primrec.nat_sub.comp
+    (Primrec.nat_sub.comp (Primrec.fst.comp (Primrec.fst (α := ℕ × ℕ) (β := ℕ)))
       (Primrec.const 1)) Primrec.snd
   have h2 := primrec_pow'.comp (Primrec.const 2) h1
   have h3 := Primrec.nat_mod.comp (Primrec.nat_div.comp (Primrec.snd.comp Primrec.fst) h2)
@@ -143,8 +146,10 @@ theorem computable_verdict :
     Computable (fun a : Data × List ℕ × ℕ × ℕ => verdict a.1 a.2.1 a.2.2.1 a.2.2.2) := by
   have hc := Computable.fst (α := Data) (β := List ℕ × ℕ × ℕ)
   have hD := Computable.fst.comp (Computable.snd (α := Data) (β := List ℕ × ℕ × ℕ))
-  have hf := Computable.fst.comp (Computable.snd.comp (Computable.snd (α := Data) (β := List ℕ × ℕ × ℕ)))
-  have hβ := Computable.snd.comp (Computable.snd.comp (Computable.snd (α := Data) (β := List ℕ × ℕ × ℕ)))
+  have hf := Computable.fst.comp
+    (Computable.snd.comp (Computable.snd (α := Data) (β := List ℕ × ℕ × ℕ)))
+  have hβ := Computable.snd.comp
+    (Computable.snd.comp (Computable.snd (α := Data) (β := List ℕ × ℕ × ℕ)))
   have hw := computable_width.comp hc
   have hset : ∀ h : ℕ, Computable (fun a : Data × List ℕ × ℕ × ℕ => a.2.1.set a.2.2.2 h) := by
     intro h
@@ -173,7 +178,8 @@ theorem computable_candidateT :
     Computable (fun a : (ℕ × ℕ × ℕ × List ℕ) × ℕ =>
       candidate a.1.1 a.1.2.1 a.1.2.2.1 a.1.2.2.2 a.2) := by
   have ht := Computable.fst.comp (Computable.fst (α := ℕ × ℕ × ℕ × List ℕ) (β := ℕ))
-  have hi := Computable.fst.comp (Computable.snd.comp (Computable.fst (α := ℕ × ℕ × ℕ × List ℕ) (β := ℕ)))
+  have hi := Computable.fst.comp
+    (Computable.snd.comp (Computable.fst (α := ℕ × ℕ × ℕ × List ℕ) (β := ℕ)))
   have hf := Computable.fst.comp (Computable.snd.comp (Computable.snd.comp
     (Computable.fst (α := ℕ × ℕ × ℕ × List ℕ) (β := ℕ))))
   have hD := Computable.snd.comp (Computable.snd.comp (Computable.snd.comp
@@ -246,7 +252,8 @@ theorem computable_update : Computable₂ update := by
   have ht := Computable.fst.comp hS
   have hf := Computable.fst.comp (Computable.snd.comp hS)
   have hi := Computable.fst.comp (Computable.snd.comp (Computable.snd.comp hS))
-  have hD := Computable.fst.comp (Computable.snd.comp (Computable.snd.comp (Computable.snd.comp hS)))
+  have hD := Computable.fst.comp
+    (Computable.snd.comp (Computable.snd.comp (Computable.snd.comp hS)))
   have hw := Computable.fst.comp (Computable.snd.comp (Computable.snd.comp (Computable.snd.comp
       (Computable.snd.comp hS))))
   have hl := Computable.snd.comp (Computable.snd.comp (Computable.snd.comp (Computable.snd.comp
@@ -268,7 +275,8 @@ theorem computable_update : Computable₂ update := by
       (Computable.list_cons.comp hd (Computable.const [])))
   have happ1 := Computable.list_concat.comp hD hd
   have hb1 := (Primrec.succ.to_comp.comp ht).pair
-    ((Primrec.nat_add.to_comp.comp hf (Computable.const 2)).pair (hi.pair (happ2.pair (hw.pair hl))))
+    ((Primrec.nat_add.to_comp.comp hf (Computable.const 2)).pair
+      (hi.pair (happ2.pair (hw.pair hl))))
   have hb2 := (Primrec.succ.to_comp.comp ht).pair
     ((Primrec.succ.to_comp.comp hf).pair (hi.pair (happ1.pair (hw.pair hl))))
   have hnone := Computable.cond hc hb1 hb2
@@ -288,7 +296,8 @@ theorem computable_stateOf : Computable stateOf :=
   Klr.computable_list_foldl update computable_update init
 
 theorem computable_queryOf : Computable queryOf := by
-  have hi := Computable.fst.comp (Computable.snd.comp (Computable.snd (α := ℕ) (β := ℕ × ℕ × List ℕ × ℕ × ℕ)))
+  have hi := Computable.fst.comp
+    (Computable.snd.comp (Computable.snd (α := ℕ) (β := ℕ × ℕ × List ℕ × ℕ × ℕ)))
   have hf := Computable.fst.comp (Computable.snd (α := ℕ) (β := ℕ × ℕ × List ℕ × ℕ × ℕ))
   have hr := primrec_rho.to_comp.comp hi
   have hc := Primrec.eq.decide.to_comp.comp hf hr

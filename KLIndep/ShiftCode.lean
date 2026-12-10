@@ -9,9 +9,9 @@ public import KLGen.LM.AffineDescription
 For an affine code `c` (rows and syndrome modulo `𝔭 ∣ b`), `cols c` is its set of nonzero columns.
 
 * `shifted_mem_event`: if the base-`b` expansion of `fract (realOf b X + e / N)` satisfies `c`,
-  then either `X` lies in the *coupled event* of `c` (the same equations with every carry replaced by
-  the carry of the winVal of `g s` digits after `s`) or some winVal after a column of `c` takes its
-  single bad value (`BadWindow`).
+  then either `X` lies in the *coupled event* of `c` (the same equations with every carry
+  replaced by the carry of the window of `g s` digits after `s`) or some window after a column of
+  `c` takes its single bad value (`BadWindow`).
 * `law_coupledEvent_le`: under the block law, if the windows after the columns are free and
   disjoint, and every winVal carry has both values with probability at most `69/100`, the coupled
   event has probability at most `(69/100)^rank c`.
@@ -98,8 +98,9 @@ theorem shifted_mem_event [NeZero b] [NeZero 𝔭] (hb : 2 ≤ b) (hpb : 𝔭 �
         simp [hc, hw]
       · have hw : ¬ carryWindow X N e s (g s) := fun h => hc (hcarry.mpr h)
         simp [hc, hw]
-    change (matrix 𝔭 c).mulVecLin (FiniteStage.coordinateValues 𝔭 (fun i : Fin (width c) => i.val) Z) =
-      syndromeVector 𝔭 c at hmem
+    change (matrix 𝔭 c).mulVecLin
+      (FiniteStage.coordinateValues 𝔭 (fun i : Fin (width c) => i.val) Z) =
+        syndromeVector 𝔭 c at hmem
     change (matrix 𝔭 c).mulVec _ = syndromeVector 𝔭 c
     rw [Matrix.mulVecLin_apply] at hmem
     rw [← hmem]
@@ -113,7 +114,7 @@ def gapSet (c : Data) (g : ℕ → ℕ) : Finset ℕ := (cols 𝔭 c).biUnion (f
 
 theorem carryWindow_congr {X Y : ℕ → Fin b} {N e s g : ℕ} (h : winVal X s g = winVal Y s g) :
     carryWindow X N e s g ↔ carryWindow Y N e s g := by
-  show _ ≤ winVal X s g * N + _ ↔ _ ≤ winVal Y s g * N + _
+  change _ ≤ winVal X s g * N + _ ↔ _ ≤ winVal Y s g * N + _
   rw [h]
 
 variable [NeZero b] [Fact 𝔭.Prime] [Fact (𝔭 ∣ b)]
@@ -314,10 +315,12 @@ theorem cols_subset_support (B : AffineBlock b 𝔭) (c : Data)
   obtain ⟨i, hi, hij⟩ : ∃ i < rank c, entry (rows c) i j % 𝔭 ≠ 0 := by
     simp only [cols, Finset.mem_filter, Finset.mem_range] at hj
     exact hj.2
-  change (matrix 𝔭 c).mulVecLin (FiniteStage.coordinateValues 𝔭 (fun i : Fin (width c) => i.val) X) =
-    syndromeVector 𝔭 c at hX
-  change (matrix 𝔭 c).mulVecLin (FiniteStage.coordinateValues 𝔭 (fun i : Fin (width c) => i.val) X') =
-    syndromeVector 𝔭 c at hX'
+  change (matrix 𝔭 c).mulVecLin
+    (FiniteStage.coordinateValues 𝔭 (fun i : Fin (width c) => i.val) X) =
+      syndromeVector 𝔭 c at hX
+  change (matrix 𝔭 c).mulVecLin
+    (FiniteStage.coordinateValues 𝔭 (fun i : Fin (width c) => i.val) X') =
+      syndromeVector 𝔭 c at hX'
   have hdiff : FiniteStage.coordinateValues 𝔭 (fun i : Fin (width c) => i.val) X' =
       FiniteStage.coordinateValues 𝔭 (fun i : Fin (width c) => i.val) X +
         Pi.single (⟨j, hjw⟩ : Fin (width c)) 1 := by
