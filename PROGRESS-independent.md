@@ -199,9 +199,25 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
 6. DONE (2026-12-10 22:52Z): q = P·b^k (KLIndep/Gen3) and common roots (b = r^y, q = P r^x).
 7. DONE (2026-12-10 23:11Z): radical criterion (every pair with a prime of q not dividing b), KLIndep/Gen4.
 8. OPEN: rad(q) ⊆ rad(b) with q not a power of a root of b, e.g. (b, q) = (6, 2), (6, 4), (12, 18), (10, 4): is
-   KL_b ⊆ KL_q? A binary blind-spot shift is an exact base-6 shift, so the parity constraints of base-6 blocks
-   determine the unread bit from read bits (parity_6(i) = bit_i + ⌊3^(i+1) f_i⌋ mod 2), but a short "twin" code (a
-   true block with one syndrome bit flipped) misleads with probability 1, so the error sum diverges. Possible
-   routes: (i) require agreement of several independent codes before betting (twins of different blocks disagree
-   on different blind spots); (ii) a construction-side change that makes twins long (blocks whose syndromes are
-   incompressible given the matrix). No approach verified yet.
+   KL_b ⊆ KL_q? Findings (2026-12-10 23:25Z):
+   - Correction of the earlier note: a base-q blind spot at position B shifts the real by j/q^(B+1); at base-b
+     position s the shift is b^(s+1) j / q^(B+1), with fractional part F_s(j) = (b^(s+1) j mod q^(B+1))/q^(B+1).
+     For P = 1 it vanishes once q^(B+1) ∣ b^(s+1) (s + 1 ≥ k (B+1) where q ∣ b^k), so only a FINITE window of
+     base-b positions (roughly k_lo B ≤ s < k (B+1)) carries information about the blind spot; positions inside the
+     window get genuinely random carries (not a single deterministic change), so twin codes are harmless there
+     (a fixed code is satisfied by a wrong hypothesis with probability ≤ λ^rank over the carries).
+   - E9 (scripts/independent/e9_radical_windows.py): within the window, 25–57% of the positions s have all
+     F_s(j), 0 < j < q, in [1/(2M), 1 − 1/(2M)] ((6,2) M=2: 31% at B = 800; (6,4) M=8: 50%; (12,18) M=40: 51%;
+     (10,4): 57%; (6,12) M=32: 43%).
+   - Obstruction for the existing pipeline: every block must sit inside one finite window, while the Liu–Meng rank
+     at stage n is only "eventually large" (non-effective), so no computable assignment window ↦ stage exists. Two
+     designs: (A) fixed computable blind spots B_i, blocks placed in windows chosen by the construction, attacker
+     keeping all unresolved blind spots open in parallel (coarser open blind spots do not affect finer windows: the
+     shift is an exact multiple of 6 at those scales; finer ones are handled by checking all their values);
+     (B) adaptive blind spots: a reserve set R of never-read positions, the construction placing each block inside
+     the window of some B ∈ R, the attacker choosing B from the code. Both need pools (KLIndep/SetPools.lean,
+     KLGen PoolAdvice) inside a single finite window of unbounded size; the existing lemma gives pools inside an
+     infinite computable set. Equidistribution of F_s(B) is not needed if the attacker only uses good columns and
+     the construction confines blocks to good positions (computable), but the pool lemma for finite windows is.
+   Next: read KLGen PoolAdvice / Pool.exists_weighted_queryPartition to see whether pools can be taken inside any
+   sufficiently large finite set above z; if yes, design (A) or (B) is a long but direct formalization.
