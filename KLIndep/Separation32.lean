@@ -13,7 +13,7 @@ public import KLGen.LM.StageEstimates
 
 The binary Liu–Meng block law with every block on the positions `apos3 m` gives almost surely a
 sequence `X` that is KL random in base 2 (`KLGen`). Almost surely, every blind spot `rho2 i` is
-resolved by one of the true blocks, and only finitely many indices admit a misleading eligible code
+resolved by one of the true blocks, and only finitely many indices have a misleading eligible code
 (`KLIndep.Prob23`). Hence the base-3 attacker succeeds on the ternary expansion of the real written
 by `X` (`KLIndep.Attack.succeeds_of_resolves`).
 -/

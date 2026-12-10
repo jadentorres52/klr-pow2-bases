@@ -11,7 +11,7 @@ frontier, and correct digits at every position below the frontier other than the
 (`run_digits`). Bets strictly increase the blind-spot index.
 
 `succeeds_of_resolves`: if every blind spot is eventually *resolved* by some eligible code (its
-verdict on the true digits names the true digit), and only finitely many indices admit an eligible
+verdict on the true digits names the true digit), and only finitely many indices have an eligible
 code satisfied by a wrong hypothesis, then the attacker succeeds on `Y`.
 -/
 

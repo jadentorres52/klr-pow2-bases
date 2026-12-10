@@ -23,3 +23,7 @@ public import KLIndep.AttackRun32
 public import KLIndep.Prob32
 public import KLIndep.Separation32
 public import KLIndep.Incomparable
+public import KLIndep.Agreement
+public import KLIndep.ComputableReal
+public import KLIndep.MLInvariance
+public import KLIndep.Main

@@ -1,0 +1,37 @@
+import KLIndep
+
+-- Main statements (definitions frozen in KLBase/StatementIndependent.lean)
+#print axioms KLBase.Independent.independentStatement
+#print axioms KLBase.Independent.independentStatementPartial
+#print axioms KLBase.Independent.freeCorollaryStatement
+#print axioms KLBase.Independent.freeCorollaryFourTwoStatement
+
+-- Audit of the definitions
+#print axioms KLBase.Independent.computableNotKLStatement
+#print axioms KLBase.Independent.mlBaseInvariantStatement
+#print axioms KLBase.Independent.mlImpliesKLStatement
+#print axioms KLBase.Independent.expansionBaseViewStatement
+#print axioms KLBase.Independent.partialTotalRealStatement
+#print axioms KLBase.Independent.mlRealExistsStatement
+#print axioms KLBase.Independent.klReal_two_iff_klRandom
+#print axioms KLBase.Independent.klReal_two_iff_partialKLRandom
+#print axioms KLBase.Independent.klReal_two_iff_klRandom_baseView
+#print axioms KLBase.Independent.klReal_two_iff_partialKLRandom_baseView
+#print axioms KLBase.Independent.klReal_two_iff_klr
+#print axioms KLBase.Independent.mlReal_two_iff_klr
+
+-- Agreement of the restated definitions with the originals
+#print axioms KLIndep.indep_klRandom_iff
+#print axioms KLIndep.indep_partialKLRandom_iff
+#print axioms KLIndep.indep_mlRandom_iff
+#print axioms KLIndep.indep_baseView_eq
+
+-- Components
+#print axioms KLIndep.kl2_kl3_incomparable
+#print axioms KLIndep.Separation23.exists_real_kl2_not_kl3
+#print axioms KLIndep.Separation32.exists_real_kl3_not_kl2
+#print axioms KLIndep.Attack.attacker
+#print axioms KLIndep.Attack32.attacker
+#print axioms KLIndep.MLInvariance.mlReal_iff
+#print axioms KLIndep.ComputableReals.computable_expansion
+#print axioms KLIndep.free_corollary
