@@ -83,6 +83,14 @@ e5_syndrome_spread,e6_strategies,e6b_strategies_dirB}.py; data in scripts/indepe
 - Syndrome choice against a Ville potential: handles everything before the horizon (Lemma S). The open part
   is after the horizon.
 
+## Result (2026-12-10 20:46Z): KL₂ ⇏ KL₃ is formalized
+`KLIndep.Separation23.exists_real_kl2_not_kl3 : ∃ x : ℝ, 0 ≤ x ∧ x < 1 ∧ KLReal 2 _ x ∧ ¬KLReal 3 _ x`
+(axioms: propext, Classical.choice, Quot.sound; `lake build KLIndep` succeeds; no sorry).
+Files: KLIndep/{Tower, Carry, Slice, RankBound, ShiftCode, Attack, AttackStrategy, Hypothesis,
+AttackRun, Prob23, Separation23, SetPools}.lean. Proof as in docs/independent-attack.md ("Final design").
+Literature check (2026-12-10): no resolution of Kjos-Hanssen's Remark 11.10 / Question 11.9 for independent
+bases found after arXiv:2611.39150.
+
 ## Formalization plan for Theorem A (2 vs 3)
 1. DONE KLIndep/Expansion.lean: digitNat, expansion, expansion_pow_eq_baseView.
 2. DONE KLIndep/Real.lean: realOf, expansion_realOf, KLReal, MLReal, NotEventuallyTop.
@@ -101,7 +109,8 @@ e5_syndrome_spread,e6_strategies,e6b_strategies_dirB}.py; data in scripts/indepe
    KLBase/StatementIndependent.lean after the audit.
 
 ## Next steps
-1. Prove Lemmas T, C2, D, F in full on paper for the confined supply (Lemma E is replaced by the
-   residue-class design; see docs/independent-attack.md).
-2. Phase 0 in Lean once Mathlib is built: expansions, KL_b/ML_b on reals, baseView agreement, free corollary.
-3. Formalize the attack strategy and Theorem A on top of `KLGen.ConfinedStageConstruction.exists_sequence`.
+1. Converse direction KL₃ ⇏ KL₂: ternary blocks (𝔭 = 3), binary attacker, tower with
+   9^(2^k) ≡ 1 + 2^(k+3) (mod 2^(k+4)); carry probabilities near 1/2.
+2. Phase 0 audit: computable reals in no KL_b; ML_b independent of b; ML ⇒ KL (easy);
+   b = 2 agreement (easy); then freeze KLBase/StatementIndependent.lean.
+3. Clean lint warnings (line length, deprecations) in KLIndep.

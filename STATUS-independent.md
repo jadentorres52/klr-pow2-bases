@@ -3,3 +3,5 @@
 2026-12-10 | Phase 3 | Theorem A (blind-spot recognition) written up; lemmas T/C2/E/D/F open; Mathlib building | sorry 0 (no Lean yet)
 2026-12-10 18:51Z | Phase 3/5 | Lemmas T, C2, D proved on paper; Phase 0 expansion file drafted (awaiting Mathlib, build ~6000 jobs) | sorry 0 in targets
 2026-12-10 19:36Z | Phase 0 + 3 | Phase 0 in Lean: expansions, baseView agreement, realOf, free corollary (standard axioms); construction changes located (ResiduePools trick, candidate-list weight condition) | sorry 0
+2026-12-10 20:35Z | Phase 5 (Theorem A, 2 vs 3) | attacker strategy + run analysis done in Lean; next: probability layer (Resolves a.s., Misled summable) | sorry 0
+2026-12-10 20:50Z | Phase 5 | KL2 not implies KL3 for reals formalized (exists_real_kl2_not_kl3, standard axioms); next: converse 3 vs 2, Phase 0 audit | sorry 0
