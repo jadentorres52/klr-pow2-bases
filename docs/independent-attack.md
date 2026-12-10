@@ -1,7 +1,7 @@
 # Blind-spot recognition: KL randomness in bases 2 and 3 is incomparable (proof plan)
 
-Status (2026-12-10): mathematical argument with numerical support (E7, E8). The probabilistic lemmas
-below still need complete proofs; nothing here is formalized yet. If the lemmas hold, this answers
+Status (2026-12-10, revised): complete proof in the next section. Formalization in progress
+(KLIndep/SetPools.lean done). If the lemmas hold, this answers
 Kjos-Hanssen's Remark 11.10 for 2 and 3 in both directions. With the repository's dependent-base
 theorem, it answers his Question 11.9 for every pair (b, b′) in which b′ has a prime factor not dividing b.
 
@@ -24,6 +24,72 @@ The measure is the b-ary Liu–Meng block law, which the repository already cons
   2|p| + n + 1 ≤ rank c and event c = E_n.
 
 Nothing about base b′ entered the construction. The point is that base b′ sees the blocks anyway.
+
+## Final design and complete proof (2026-12-10, supersedes the sketches below)
+
+The proof below needs no character sums, no minimum-distance property of the block matrices and no
+number-theoretic input beyond the congruence 4^{3^k} ≡ 1 + 3^{k+1} (mod 3^{k+2}). It is written for
+(b, b′) = (2, 3); the case (3, 2) is identical with the congruence 9^{2^k} ≡ 1 + 2^{k+3} (mod 2^{k+4})
+and carry probabilities near 1/2 instead of 1/3, 2/3. Positions are 0-indexed:
+digit_n(y) = ⌊bⁿ⁺¹y⌋ mod b, so position n has weight b^{−(n+1)}.
+
+**Data.** A computable tower of ternary blind-spot positions ρ_1 < ρ_2 < ⋯ (ρ_{i+1} ≥ 3^{ρ_i}), the
+exponents t_m = Σ_{i≤m} 3^{ρ_i−1}, and the binary positions a_m = 2t_m − 1, so 2^{a_m+1} = 4^{t_m}.
+A = {a_1 < a_2 < ⋯}. Gaps: a_{m+1} − a_m − 1 ≥ g_m := ρ_m.
+
+**Arithmetic (Lemma P).** For i ≤ m, 2^{a_m+1} mod 3^{ρ_i+1} = v_i + 3^{ρ_i}, where v_i = 4^{t_{i−1}} < 3^{ρ_i}/100.
+Proof: 4^{t_m} = v_i · 4^{3^{ρ_i−1}} · Π_{i<j≤m} 4^{3^{ρ_j−1}}; the last product is ≡ 1 mod 3^{ρ_i+1}, the middle
+factor is ≡ 1 + 3^{ρ_i}, and v_i ≡ 1 (mod 3). Hence for every e ∈ {±1, ±2} and every point a_m with m ≥ i,
+φ = frac(e·2^{a_m+1}/3^{ρ_i+1}) lies within 1/100 of 1/3 or 2/3: max(φ, 1 − φ) ≤ λ := 0.68, and 2λ² < 1.
+
+**Measure.** The binary Liu–Meng block law ρ with every block support inside A
+(`KLGen.ConfinedStageConstruction.exists_sequence`, with the pool supply of `KLIndep/SetPools.lean`).
+ρ-a.e. X is KL-random in base 2. Every position outside A is a free digit: uniform and independent of
+everything else.
+
+**Attacker (total computable base-3 strategy).** State: frontier f, blind spot β ∈ {ρ_i}, the digits read.
+The positions read so far are exactly [0, f) ∖ {β}. At step t:
+* if β < f and the search below succeeds with prediction h, read β and stake half the capital on h;
+  the new blind spot is the least ρ_i ≥ f;
+* otherwise read f (or f + 1 if f = β) at zero stake.
+Search: for m < t, let p = decode m and run the program of p for t steps (`Code.evaln`). Accept the
+first halting code c that is *eligible for β = ρ_i*: valid, every nonzero column of c is some a_m with
+m ≥ i, and rank c ≥ 2|p| + i + 10; and *decided*: for each hypothesis h ∈ {0,1,2} (the read digits with h at β),
+the interval of reals with that ternary prefix lies inside one binary cylinder of length width(c).
+If exactly one hypothesis satisfies c, the search succeeds with that h.
+
+**Carries (Lemma T).** For y = x + δ mod 1 with δ ∈ (0,1): digit_n(y) = digit_n(x) + digit_n(δ) + κ_n mod 2,
+κ_n = 1[frac(2ⁿ⁺¹x) + frac(2ⁿ⁺¹δ) ≥ 1].
+**Coupling (Lemma C2).** κ′_n = 1[U_n + frac(2ⁿ⁺¹δ) ≥ 1], with U_n built from the g free digits after n,
+is a function of those digits, and P(κ_n ≠ κ′_n) ≤ 2^{−g}.
+**Rank bound (Lemma R).** If L : (Z/𝔭)^S → (Z/𝔭)^r is onto and κ_s ∈ {0,1} are independent with
+P(κ_s = b) ≤ λ, then P(Lκ = w) ≤ λ^r. Proof: choose T ⊆ S with (L e_s)_{s∈T} linearly independent and
+|T| ≥ r; given κ outside T at most one value of κ_T works.
+
+**Lemma M (one code).** Let c be eligible for ρ_i, δ = e·3^{−(ρ_i+1)} mod 1 with e ∈ {±1, ±2}, and
+Bad_i = {∃ e, ∃ m ≥ i: κ_{a_m} ≠ κ′_{a_m}}. Then ρ({x + δ ∈ E(c)} ∖ Bad_i) ≤ λ′^{rank c}, λ′ = λ + 2^{−ρ_1}.
+Proof: off Bad_i the digits of x + δ on the support of c are x_s + δ_s + κ′_s. Condition on every digit
+except the gaps after the support points (free digits); the κ′_s are then independent with
+P(κ′_s = b) ≤ λ′, and Lemma R applies to the matrix of c. ρ(Bad_i) ≤ 4 Σ_{m≥i} 2^{−ρ_m}.
+
+**Errors are finitely many.** If the epoch with blind spot ρ_i ends with a wrong prediction h, the
+accepting code (p, c) is eligible for ρ_i and the wrong hypothesis x + (h − Y_{ρ_i})3^{−(ρ_i+1)} lies in E(c).
+So ρ(wrong at ρ_i) ≤ ρ(Bad_i) + 4 Σ_p λ′^{2|p|+i+10} ≤ 4 Σ_{m≥i} 2^{−ρ_m} + 4λ′^{i+10}/(1 − 2λ′²), summable in i.
+Borel–Cantelli.
+
+**Every epoch ends.** If the blind spot stays ρ_i forever, the frontier tends to infinity. Every block n
+with n ≥ i + 10 and support among {a_m : m ≥ i} is then eventually examined (its program halts, its
+hypotheses are decided because x + e3^{−(ρ_i+1)} is not a dyadic rational, a ρ-null exception), and the true
+hypothesis satisfies it. So no wrong hypothesis satisfies any such block. For one block n this has
+probability ≤ 4(λ′^{rank} + Σ_{s∈S_n} 2^{−g_s}) → 0; hence probability 0 for each i.
+
+**Conclusion.** ρ-a.s. there are infinitely many resolutions and finitely many wrong ones; each right
+one doubles the capital and each wrong one halves it. So the base-3 expansion of ρ-a.e. x is not
+KL-random, while its base-2 expansion is KL-random. ∎
+
+The general (b, b′) claim below is only established by this argument when single-digit shifts in base b′
+give carry probabilities with 2λ² < 1. That covers (2, 3), (3, 2) and (4, 3); it fails for (2, 6) and (3, 4),
+where some multiple e·y of every candidate y comes within 0.29 of an integer.
 
 ## Why base b′ can exploit the blocks
 
