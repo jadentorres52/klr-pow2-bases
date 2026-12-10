@@ -28,3 +28,11 @@ public import KLIndep.ComputableReal
 public import KLIndep.MLInvariance
 public import KLIndep.Main
 public import KLIndep.Corollaries
+public import KLIndep.Gen.Tower
+public import KLIndep.Gen.Attack
+public import KLIndep.Gen.AttackStrategy
+public import KLIndep.Gen.Hypothesis
+public import KLIndep.Gen.AttackRun
+public import KLIndep.Gen.Prob
+public import KLIndep.Gen.Separation
+public import KLIndep.MainGeneral

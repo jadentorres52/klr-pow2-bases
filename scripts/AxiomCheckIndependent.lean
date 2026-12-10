@@ -41,3 +41,12 @@ import KLIndep
 #print axioms KLBase.Independent.exists_klReal_three_pow_not_two
 #print axioms KLBase.Independent.exists_klReal_four_not_three
 #print axioms KLBase.Independent.exists_klReal_nine_not_two
+
+-- General theorem (KLBase/StatementIndependentGeneral.lean): q ∈ {2, 3}, q ∤ b
+#print axioms KLBase.Independent.independentGeneralStatement
+#print axioms KLBase.Independent.independentGeneralStatementPartial
+#print axioms KLBase.Independent.independentStatement_of_general
+#print axioms KLBase.Independent.exists_klReal_odd_not_two
+#print axioms KLBase.Independent.exists_klReal_not_three
+#print axioms KLIndep.Gen.exists_real_klb_not_klq
+#print axioms KLIndep.Gen.attacker
