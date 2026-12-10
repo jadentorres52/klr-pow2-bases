@@ -13,3 +13,4 @@
 2026-12-10 22:52Z | Phase 5+ | mixed case formalized: KL_b does not imply KL_(P b^k) for P coprime to b (independentMixedStatement; also b = r^y vs q = P r^x), e.g. 2 vs 6, 4 vs 6, standard axioms | sorry 0
 2026-12-10 23:11Z | Phase 5+ | radical criterion formalized: a prime of q not dividing b => KL_b does not imply KL_q (independentRadicalStatement; inclusion forces rad q ⊆ rad b; 6 and 10 incomparable), discrete logs in KLIndep/Gen4, standard axioms | sorry 0
 2026-12-10 23:29Z | Phase 5+ | stopped: open case rad(q) ⊆ rad(b) (e.g. 6 vs 2) blocked on a pool theorem for finite windows in the Liu–Meng construction (finding E9 recorded); next scheduled: Dec 21 report | sorry 0
+2026-12-10 23:37Z | Phase 6 (2-day time box) | resumed on rad(q) ⊆ rad(b) (e.g. 6 vs 2): studying Liu–Meng pools/partitions for single finite windows | sorry 0

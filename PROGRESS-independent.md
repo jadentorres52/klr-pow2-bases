@@ -229,5 +229,10 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
    - Spread blocks (columns in several windows, all their blind spots open, joint hypotheses) avoid single-window
      pools only if each touched window holds ≥ c ≈ log(#windows) columns of the code; the Liu–Meng support is chosen
      by its own sparse search inside the pool, so this is not guaranteed either.
-   Blocker (2026-12-10 23:28Z): a pool theorem for finite windows (or a Liu–Meng variant whose block supports are
+   2026-12-10 23:36Z NEW INSTRUCTIONS (override): the Dec 21 checkpoint is removed (scheduled task deleted). Time box
+   2 days (until 2026-12-12 23:36Z) on this case: prove a pool theorem for single finite windows of unbounded size,
+   or find another route; when the stall rule triggers, switch to the next most promising approach instead of
+   stopping; stop only at the end of the time box (write up the blocker and report if nothing works). Do not change
+   any existing Lean file or statement file; new work goes into new files only (incl. a new axiom-check script).
+   Blocker as of 2026-12-10 23:28Z: a pool theorem for finite windows (or a Liu–Meng variant whose block supports are
    clustered); no approach yet.
