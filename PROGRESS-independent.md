@@ -127,6 +127,16 @@ Nat.findGreatest), base-b Liu–Meng blocks over Z/p with p = minFac b, unique-w
 (countLast), capital ((q+1)/2)^wins / 2^losses. Axioms propext, Classical.choice, Quot.sound.
 Literature re-checked 2026-12-10 21:56Z: nothing beyond arXiv:2611.39150 on KL base dependence.
 
+## Result (2026-12-10 22:40Z): all coprime pairs
+`KLBase.Independent.independentCoprimeStatement` (KLBase/StatementIndependentCoprime.lean, sha256 875f476f…ddfde16b,
+imports only KLBase.StatementIndependent; proof KLIndep/MainCoprime.lean): for coprime q, b ≥ 2, ∃ x ∈ [0,1),
+KL_b x ∧ ¬KL_q x (also partial strategies), hence KL_b and KL_q incomparable (`incomparableCoprimeStatement`).
+Files: KLIndep/Budget/{Construction, Recursion}.lean (description budget K|p| for any K:
+`exists_sequenceK`), KLIndep/Gen2/{Tower, Base, Coupled, Attack, AttackStrategy, Hypothesis, AttackRun, Prob,
+Separation}.lean (tower modulo composite q from a base case b^n = 1 + q^t W, gcd(W, q) = 1, t ≥ 2; base case from
+LTE at each prime of q; carry bound (4q−1)/(4q); budget K = 8q; 2·λ^(8q) < 1). Axioms propext, Classical.choice,
+Quot.sound. Literature re-checked 2026-12-10 22:38Z: nothing after arXiv:2611.39150 on base dependence of KL.
+
 ## Scope of the blind-spot method (2026-12-10)
 The misleading-code bound sums λ^rank over programs; the Liu–Meng construction gives rank ≥ 2|p| + n + 1,
 so 2λ² < 1 is needed. Dirichlet: for any carry fraction u, some d < b′ has ‖d·u‖ ≤ 1/b′, so λ ≥ 1 − 1/b′ and
@@ -157,7 +167,7 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
 2. DONE Phase 0 audit and freeze (2026-12-10 21:20Z).
 3. DONE lint cleanup (no warnings in KLIndep).
 4. DONE general theorem for attacker bases q ∈ {2, 3}, q ∤ b (2026-12-10 21:55Z).
-5. NEXT: attacker bases b′ = q^k (q prime, q ∤ b). Two changes are needed.
+5. DONE (2026-12-10 22:40Z), more generally than planned: every attacker base q coprime to b. Plan as it was:
    (a) Description budget K|p| instead of 2|p|. The budget in the Liu–Meng construction is an eventual
        statement in the rank r (Klr.StageProgramLength.eventually_programFor_stage_budget; program length is
        O(size r)), so it holds for every constant K; the constant 2 is hard-coded in StagePrepared.program_budget,
@@ -167,3 +177,10 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
        d·b′^-(β+1), 0 < d < b′, has carry fraction within 1/b′ − ε of an integer at worst: λ = 1 − 1/(2b′),
        and K with 2λ^K < 1. Generalize ShiftCode.law_coupledEvent_le from 69/100 to a general λ.
    Composite b′ with two distinct primes (6, 10, …) and pairs with every prime of b′ dividing b (6 → 2) stay open.
+6. NEXT: multiplicatively independent pairs with gcd(b, q) > 1. (a) Some prime of q does not divide b, e.g.
+   (b, q) = (2, 6), (10, 6), (6, 10): write q = P·R (R = part with primes of b). The fraction of a shift j/q^(β+1)
+   at block position a is j·(b^(a+1)/R^(β+1))/P^(β+1) mod 1; shifts with P | j see only P^β, so one tower level per
+   blind spot is not enough. Candidate: blocks at positions a with b^(a+1)·R^-(β+1) ≡ vfac (1 + P^(β+1−c) W)
+   (mod P^(β+1)), P^c ≥ q, so that every 0 < j < q gives fraction ≈ jW/P^c ≠ 0; the dependence of the target residue
+   on R^(β+1) must be made consistent across nested blind spots (choose blind spots in a residue class of the order
+   of R modulo P-powers). (b) Every prime of q divides b, e.g. (6, 2), (12, 18): the blind-spot method does not apply.

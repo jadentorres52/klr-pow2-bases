@@ -9,3 +9,4 @@
 2026-12-10 21:26Z | Phase 0/5 | audit done and statement frozen (KLBase/StatementIndependent.lean, sha 2b06be78); independentStatement + audit theorems proved, standard axioms | sorry 0
 2026-12-10 21:52Z | Phase 5+ | generalizing the attack to q in {2,3}, q not dividing b: Gen/Tower, Attack, AttackStrategy, Hypothesis, AttackRun compile; next: Gen/Prob, Gen/Separation | sorry 0
 2026-12-10 21:58Z | Phase 5+ | general theorem formalized: q in {2,3}, q not dividing b => KL_b does not imply KL_q (independentGeneralStatement, standard axioms) | sorry 0
+2026-12-10 22:40Z | Phase 5+ | coprime theorem formalized: gcd(q,b)=1 => KL_b does not imply KL_q, so KL_b and KL_q incomparable (independentCoprimeStatement, incomparableCoprimeStatement; K|p| budget in KLIndep/Budget, tower mod composite q in KLIndep/Gen2), standard axioms | sorry 0

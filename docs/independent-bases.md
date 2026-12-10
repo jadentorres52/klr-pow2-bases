@@ -52,9 +52,12 @@ one by `1/2`.
 
 ## Checking
 
-`scripts/check-independent.sh`: builds `KLIndep`, scans `KLIndep/` and the statement file for `sorry`,
+`scripts/check-independent.sh`: builds `KLIndep`, scans `KLIndep/` and the statement files for `sorry`,
 `admit`, `native_decide`, `implemented_by`, `extern`, `unsafe`, `axiom` (none), prints the imports and
-sha256 of the frozen statement file (2b06be7896082e599a5f108a59e38d408a80e76ec44cd43eece4cc473407f3a9),
+sha256 of the frozen statement files (`StatementIndependent.lean`
+2b06be7896082e599a5f108a59e38d408a80e76ec44cd43eece4cc473407f3a9, `StatementIndependentGeneral.lean`
+1702a2c0588e00249d9650070b132d04159b905bd53c44219e89edda9528999d, `StatementIndependentCoprime.lean`
+875f476f976a11a006a9b8fc06230b375123ababe023fe317f5a77a9ddfde16b),
 and runs `scripts/AxiomCheckIndependent.lean`. Every listed theorem depends only on `propext`,
 `Classical.choice`, `Quot.sound`. The build has no warnings in `KLIndep`.
 
@@ -109,14 +112,50 @@ KL₃ ⇏ KL₂ (`KLIndep/*32.lean`): ternary blocks modulo 3 on positions `apos
 spots `rho2 i` (`rho2 0 = 8`, `rho2 (i+1) = 4·2^(rho2 i) + 10`), carry fractions near 1/2, capital
 `3^wins / 2^(wins + losses)`.
 
+## Coprime theorem (all coprime pairs)
+
+`KLBase/StatementIndependentCoprime.lean` (imports only `KLBase.StatementIndependent`; proof
+`KLIndep/MainCoprime.lean` from `KLIndep/Gen2/*.lean` and `KLIndep/Budget/*.lean`):
+
+```lean
+def IndependentCoprimeStatement : Prop :=
+  ∀ (q b : ℕ) [NeZero q] [NeZero b], 2 ≤ q → 2 ≤ b → Nat.Coprime q b →
+    ∃ x : ℝ, 0 ≤ x ∧ x < 1 ∧ KLReal b x ∧ ¬KLReal q x
+theorem KLBase.Independent.independentCoprimeStatement : IndependentCoprimeStatement
+theorem KLBase.Independent.independentCoprimeStatementPartial : IndependentCoprimeStatementPartial
+theorem KLBase.Independent.incomparableCoprimeStatement : IncomparableCoprimeStatement
+```
+
+So KL randomness of reals in base `b` and in base `q` are incomparable whenever `gcd(b, q) = 1`
+(e.g. 4 and 3, 10 and 3, 9 and 2, 5 and 7, 10 and 21). It contains the general theorem
+(`independentGeneralStatement_of_coprime`). Three changes to the `q ∈ {2, 3}` proof:
+
+1. **Description budget `8q|p|`** (`KLIndep/Budget/`). The Liu–Meng rank is chosen in an eventual set
+   of ranks `r`, and the reconstruction program has length `O(log r)`
+   (`Klr.StageProgramLength`), so `K|p| + n + 1 ≤ rank` holds for any constant `K`
+   (`eventually_programFor_stage_budgetK`). `exists_preparedK`, `result_of_preparedK`, `exists_stepK`
+   and a copy of the dependent recursion (`KLGen.ConfinedStageRecursionK`) carry the extra bound
+   through the classical choice of the blocks: `KLGen.ConfinedStageConstruction.exists_sequenceK`.
+2. **Tower modulo a composite `q`** (`KLIndep/Gen2/Tower.lean`, `KLIndep/Gen2/Base.lean`). A base case
+   `b^n = 1 + q^t W` with `t ≥ 2` and `gcd(W, q) = 1` exists for coprime `q, b`: with
+   `u = b^φ(q²)`, lift the exponent at every prime `p ∣ q` (`lte_prime`) and take
+   `n = ∏_{p ∣ q} p^(t e_p − s_p)`, `t = u − 1`. From `(1 + a)^q = 1 + q a + a² Q` the composite
+   lifting `u^(q^k) = 1 + q^(t+k) (W + q z)` follows; `W mod q` is a unit, so a blind-spot shift by
+   `j/q^(β+1)` (`0 < j < q`) has carry fraction `F/N` with `1/(2q) ≤ F/N ≤ 1 − 1/(2q)`
+   (`frac_bounds`).
+3. **Carry bound `λ = (4q − 1)/(4q)`** (`KLIndep/Gen2/Coupled.lean`): windows with at least `4q`
+   values make each carry value have probability at most `λ`, so a code of rank `r` is satisfied by a
+   wrong hypothesis with probability at most `λ^r`; eligible codes of programs `p` have rank at least
+   `8q|p| + i + 10` and `2λ^(8q) < 1` (`two_lamQ_pow_lt`, from `(a+1)^(n+1) ≥ a^(n+1) + (n+1)a^n`),
+   so the union over programs still converges.
+
 ## Scope
 
-The error bound sums `λ^rank` over all programs, and the Liu–Meng construction only guarantees
-`rank ≥ 2|p| + n + 1`, so the carries must take each value with probability `λ` where `2λ² < 1`. A
-blind-spot shift in base `b′` moves the real by `d·b′^-(β+1)` with `0 < |d| < b′`; by Dirichlet's
-approximation theorem some such multiple of any fraction lies within `1/b′` of an integer, so
-`λ ≥ 1 − 1/b′`, and `2λ² < 1` forces `b′ ≤ 3`. With the existing construction the method therefore
-gives separations `KL_b ⇏ KL_b′` exactly for attacker bases `b′ ∈ {2, 3}` with `b′ ∤ b`, and all of
-these are formalized (the general theorem above). Larger attacker bases (pairs such
-as (2, 6), (3, 4), (2, 9)) need a construction with a larger description budget `K|p|`; pairs in which
-every prime factor of `b′` divides `b` (such as (6, 2)) are out of reach of the blind-spot method.
+Dirichlet's approximation theorem forces the carry bound `λ ≥ 1 − 1/q` for an attacker base `q`; the
+description budget `K|p|` with `K = 8q` absorbs this. The method needs the block base `b` to be a unit
+modulo the attacker base `q`. Open: pairs with `gcd(b, q) > 1` that are multiplicatively
+independent, such as (2, 6), (6, 2), (6, 4), (6, 10), (12, 18). When some prime of `q` does not
+divide `b` (as for (2, 6)), the residue `b^(a+1) / R^(β+1) mod P^(β+1)` (`q = P R`, `R` the part of
+`q` with primes of `b`) couples the block positions to the blind spots through `R^(β+1)`, and shifts
+by multiples of `P` are invisible at the tower level `β`; a tower would need several levels per blind
+spot. When every prime of `q` divides `b` (as for (6, 2)), the blind-spot method does not apply.

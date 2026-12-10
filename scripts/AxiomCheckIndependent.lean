@@ -50,3 +50,16 @@ import KLIndep
 #print axioms KLBase.Independent.exists_klReal_not_three
 #print axioms KLIndep.Gen.exists_real_klb_not_klq
 #print axioms KLIndep.Gen.attacker
+
+-- Coprime bases (KLBase/StatementIndependentCoprime.lean): every coprime q, b ≥ 2
+#print axioms KLBase.Independent.independentCoprimeStatement
+#print axioms KLBase.Independent.independentCoprimeStatementPartial
+#print axioms KLBase.Independent.incomparableCoprimeStatement
+#print axioms KLBase.Independent.independentGeneralStatement_of_coprime
+#print axioms KLBase.Independent.kl4_kl3_incomparable
+#print axioms KLBase.Independent.kl10_kl3_incomparable
+#print axioms KLIndep.Gen2.exists_real_klb_not_klq
+#print axioms KLIndep.Gen2.attacker
+#print axioms KLIndep.Gen2.base_of_coprime
+#print axioms KLIndep.ShiftCode.law_coupledEvent_leQ
+#print axioms KLGen.ConfinedStageConstruction.exists_sequenceK
