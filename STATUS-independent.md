@@ -6,3 +6,4 @@
 2026-12-10 20:35Z | Phase 5 (Theorem A, 2 vs 3) | attacker strategy + run analysis done in Lean; next: probability layer (Resolves a.s., Misled summable) | sorry 0
 2026-12-10 20:50Z | Phase 5 | KL2 not implies KL3 for reals formalized (exists_real_kl2_not_kl3, standard axioms); next: converse 3 vs 2, Phase 0 audit | sorry 0
 2026-12-10 20:57Z | Phase 5 | KL2 and KL3 incomparable for reals, both directions formalized (kl2_kl3_incomparable, standard axioms); next: Phase 0 audit + freeze | sorry 0
+2026-12-10 21:26Z | Phase 0/5 | audit done and statement frozen (KLBase/StatementIndependent.lean, sha 2b06be78); independentStatement + audit theorems proved, standard axioms | sorry 0

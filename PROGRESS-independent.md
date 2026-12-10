@@ -97,6 +97,26 @@ axioms propext, Classical.choice, Quot.sound. Files: KLIndep/{Tower32, Attack32,
 AttackRun32, Prob32, Separation32}.lean (binary attacker; ternary blocks modulo 3 on positions apos3 m with
 3^(apos3 m + 1) = 9^(texp2 m); 9^(2^k) ≡ 1 + 2^(k+3) mod 2^(k+4); carry fractions near 1/2; capital ×3/2 or ×1/2).
 
+## Phase 0 audit and frozen statement (2026-12-10 21:20Z)
+`KLBase/StatementIndependent.lean` (imports Mathlib only; sha256 2b06be78…07f3a9) restates KLRandom, PartialKLRandom,
+MLRandom and baseView verbatim, defines `expansion b x` (digit n = ⌊b^(n+1) x⌋₊ mod b), `KLReal`, `PartialKLReal`,
+`MLReal`, `ComputableReal`, and states the main theorem, the free corollary (both forms) and the audit. Proofs in
+`KLIndep/Main.lean` (namespace `KLBase.Independent`), all with axioms propext, Classical.choice, Quot.sound
+(`scripts/check-independent.sh`, `scripts/AxiomCheckIndependent.lean`):
+- `independentStatement`, `independentStatementPartial`: 2 and 3 incomparable (total and partial strategies).
+- `freeCorollaryStatement` (a ∤ c, reals in [0,1)), `freeCorollaryFourTwoStatement`.
+- Audit: `computableNotKLStatement` (KLIndep/ComputableReal.lean: the expansion of a computable real is computable;
+  b-adic case eventually 0, otherwise unbounded search with `Computable.find`), `mlBaseInvariantStatement`
+  (KLIndep/MLInvariance.lean: a base-c test becomes a base-b test by covering each c-adic interval with b-adic
+  intervals of length ≤ c^-m; shortest enumerated prefixes give disjoint cylinders; sequences writing a real in an
+  interval of length 3/c^m have measure ≤ 4/c^m; level shift by 2), `mlImpliesKLStatement`,
+  `expansionBaseViewStatement`, `partialTotalRealStatement`, `mlRealExistsStatement` (one x ∈ [0,1) ML-random in
+  every base).
+- b = 2: `klReal_two_iff_klRandom`, `klReal_two_iff_partialKLRandom`, `klReal_two_iff_klRandom_baseView`,
+  `klReal_two_iff_partialKLRandom_baseView` (KLBase.KLRandom / PartialKLRandom (2^1) of KLBase.baseView 1 of the
+  bit sequence), `klReal_two_iff_klr` (klr's KolmogorovLovelandRandom), `mlReal_two_iff_klr`.
+- Agreement of the restated definitions with the originals: KLIndep/Agreement.lean.
+
 ## Formalization plan for Theorem A (2 vs 3)
 1. DONE KLIndep/Expansion.lean: digitNat, expansion, expansion_pow_eq_baseView.
 2. DONE KLIndep/Real.lean: realOf, expansion_realOf, KLReal, MLReal, NotEventuallyTop.
@@ -116,6 +136,5 @@ AttackRun32, Prob32, Separation32}.lean (binary attacker; ternary blocks modulo 
 
 ## Next steps
 1. DONE converse KL₃ ⇏ KL₂ (2026-12-10 20:55Z).
-2. Phase 0 audit: computable reals in no KL_b; ML_b independent of b; ML ⇒ KL (easy);
-   b = 2 agreement (easy); then freeze KLBase/StatementIndependent.lean.
+2. DONE Phase 0 audit and freeze (2026-12-10 21:20Z).
 3. Clean lint warnings (line length, deprecations) in KLIndep.
