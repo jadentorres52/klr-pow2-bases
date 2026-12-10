@@ -199,7 +199,7 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
 6. DONE (2026-12-10 22:52Z): q = P·b^k (KLIndep/Gen3) and common roots (b = r^y, q = P r^x).
 7. DONE (2026-12-10 23:11Z): radical criterion (every pair with a prime of q not dividing b), KLIndep/Gen4.
 8. OPEN: rad(q) ⊆ rad(b) with q not a power of a root of b, e.g. (b, q) = (6, 2), (6, 4), (12, 18), (10, 4): is
-   KL_b ⊆ KL_q? Findings (2026-12-10 23:25Z):
+   KL_b ⊆ KL_q? Findings (2026-12-10 23:22Z):
    - Correction of the earlier note: a base-q blind spot at position B shifts the real by j/q^(B+1); at base-b
      position s the shift is b^(s+1) j / q^(B+1), with fractional part F_s(j) = (b^(s+1) j mod q^(B+1))/q^(B+1).
      For P = 1 it vanishes once q^(B+1) ∣ b^(s+1) (s + 1 ≥ k (B+1) where q ∣ b^k), so only a FINITE window of
@@ -229,5 +229,5 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
    - Spread blocks (columns in several windows, all their blind spots open, joint hypotheses) avoid single-window
      pools only if each touched window holds ≥ c ≈ log(#windows) columns of the code; the Liu–Meng support is chosen
      by its own sparse search inside the pool, so this is not guaranteed either.
-   Blocker (2026-12-10 23:40Z): a pool theorem for finite windows (or a Liu–Meng variant whose block supports are
+   Blocker (2026-12-10 23:28Z): a pool theorem for finite windows (or a Liu–Meng variant whose block supports are
    clustered); no approach yet.
