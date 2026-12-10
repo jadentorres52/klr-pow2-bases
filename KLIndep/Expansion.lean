@@ -1,5 +1,7 @@
-import Mathlib.Algebra.Order.Archimedean.Real.Basic
-import KLBase.StatementGeneral
+module
+
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import KLBase.StatementGeneral
 
 /-!
 # Base-`b` expansions of real numbers (Phase 0)
@@ -9,6 +11,9 @@ is the expansion that does not end in an infinite run of `b - 1`s, i.e. `b`-adic
 terminating expansion. The main lemma identifies the base-`b^k` expansion with the `baseView` of the
 base-`b` expansion.
 -/
+
+@[expose] public section
+
 
 namespace KLIndep
 

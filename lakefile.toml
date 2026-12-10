@@ -34,3 +34,7 @@ name = "KLBase"
 # All related bases r^a, r^c (Question 11.9 for multiplicatively dependent bases).
 [[lean_lib]]
 name = "KLGen"
+
+# Independent bases (2 vs 3) development; not a default target.
+[[lean_lib]]
+name = "KLIndep"
