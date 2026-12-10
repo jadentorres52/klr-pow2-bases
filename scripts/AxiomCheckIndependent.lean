@@ -35,3 +35,9 @@ import KLIndep
 #print axioms KLIndep.MLInvariance.mlReal_iff
 #print axioms KLIndep.ComputableReals.computable_expansion
 #print axioms KLIndep.free_corollary
+
+-- Corollaries: powers of 2 against 3, powers of 3 against 2
+#print axioms KLBase.Independent.exists_klReal_two_pow_not_three
+#print axioms KLBase.Independent.exists_klReal_three_pow_not_two
+#print axioms KLBase.Independent.exists_klReal_four_not_three
+#print axioms KLBase.Independent.exists_klReal_nine_not_two

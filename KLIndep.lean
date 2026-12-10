@@ -27,3 +27,4 @@ public import KLIndep.Agreement
 public import KLIndep.ComputableReal
 public import KLIndep.MLInvariance
 public import KLIndep.Main
+public import KLIndep.Corollaries
