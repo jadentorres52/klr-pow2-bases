@@ -84,12 +84,15 @@ e5_syndrome_spread,e6_strategies,e6b_strategies_dirB}.py; data in scripts/indepe
   is after the horizon.
 
 ## Formalization plan for Theorem A (2 vs 3)
-1. KLIndep/Expansion.lean (drafted): digitNat, expansion, floor_pow_succ, floor_pow_add_mod,
-   expansion_pow_eq_baseView. Not yet compiled (waiting for Mathlib).
-2. KLIndep/Real.lean: KLReal b x, MLReal b x; the real of a digit sequence and its expansion
-   (expansion b (val Y) = Y unless Y ends in b−1's); computable reals are not KLReal (KLBase.Audit).
-3. KLIndep/Supply.lean: the confined pool supply A (tower windows ∩ residue classes, spaced) and its
-   PoolSupply proof (adapt PoolConstruction / computable pools to a computable infinite position set).
+1. DONE KLIndep/Expansion.lean: digitNat, expansion, expansion_pow_eq_baseView.
+2. DONE KLIndep/Real.lean: realOf, expansion_realOf, KLReal, MLReal, NotEventuallyTop.
+   DONE KLIndep/FreeCorollary.lean: free_corollary (general a ∤ c) and free_corollary_four_two.
+   TODO: computable reals are in no KL_b; ML_b independent of b; audits.
+3. KLIndep/Supply.lean: PoolSupply for the nested-residue set A, by generalizing
+   KLGen/ResiduePools.lean (`residueScan` → a scan of A; `augmented`, `limsup_gt_half`,
+   `eventually_residue`). Plus a minimum-distance / weight-enumerator property for the chosen block
+   matrices: add it to SparseCandidateList / SparseListConstruction (random sampling already gives it
+   w.h.p.; the finite verifier must check it).
 4. KLIndep/Carries.lean: digits of x + δ (Lemma T, carries, gaps); characters of the shifted point
    under the block law; Lemmas D and F.
 5. KLIndep/Attack.lean: the reserved-tower recognizer as a total computable `Strategy`, using

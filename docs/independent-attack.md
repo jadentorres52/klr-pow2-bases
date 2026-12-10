@@ -147,23 +147,43 @@ B_j·digit_{S_j}(x+δ) = s_j + B_j(δ_{S_j} + κ_{S_j}) mod 𝔭. Replace κ by 
 With φ_s ∈ [η, 1 − η] at every support position, each factor is ≤ 1 − c·η, so the middle term is
 ≤ (1 − cη)^{d_min(B_j)}.
 
-**Lemma F (class codes; proof outline).** The attacker can compute the residue classes C_k of the
-design, so it may restrict to codes whose support lies in C_k within window k. True block codes are
-of this kind. For such a code c = (S′, B′, s′) of rank r′ and a wrong shift Δ:
-* free positions of S′ have uniform digits, independent of everything finer, so any character that
-  involves one of them vanishes;
-* positions of S′ in a block have carries coupled to independent Bernoulli(φ(Δ)) variables,
-  φ ∈ [η, 1−η]. The coupling fails at a position with probability ≤ b^{−P_k}, and on failure the
-  other r′ − 1 constraints still hold with probability ≤ 𝔭^{−(r′−1)}, so the error is multiplicative;
-* the remaining characters come from codewords w of block row spaces with support in S′. There are at
-  most 𝔭^{Σ r_j} of them, each of size ≤ Π_{s∈supp w}|1 − φ + φω^{w_s}|.
-Hence P(x + Δ ∈ E(c)) ≤ 𝔭^{−r′}(1 + ε_k), where ε_k → 0 provided the block matrices satisfy
-Σ_{w≠0} (1 − cη)^{|supp w|} ≪ 1. A random r × r² matrix satisfies this with high probability. So does
-the explicit B = [I_r | I_r | … | I_r], whose nonzero codewords have weight ≥ r.
-The sum over codes with rank ≥ 2|p| + θ is then ≤ 2·𝔭^{−θ}·Σ_ℓ (2/𝔭²)^ℓ, finite for 𝔭 ≥ 2.
-* Construction-side requirement: Liu–Meng's candidate list (Lemma 4) must also guarantee this
-  weight-enumerator bound, or use the explicit matrix. Both mean modifying `SparseListConstruction`;
-  the rank-under-masks property alone does not imply it.
+**Lemma F (class codes).** Notation: A is the allowed position set of the design below; every block
+support lies in A, and distinct points of A are at least g apart, so the gap G_s = {s+1, …, s+g} of a
+point s ∈ A contains no point of A. Let K be the set of unread reserved digits strictly above the
+code's coarsest position. Before using a code, the attacker reads at zero stake every reserved digit
+that the code's support straddles. Let Δ = Σ_{i∈K} e_i·3^{−ρ_i} ≠ 0. For a code c = (S′, B′, s′) with
+S′ ⊂ A and rank r′ over Z/𝔭,
+  P_ρ(x + Δ ∈ E(c)) ≤ 𝔭^{−r′}·(1 + |S′|·𝔭·b^{−g} + Σ_{u≠0 aligned} (1 − c_η)^{|supp uB′|}),
+where u is *aligned* when uB′ restricted to each block support is (the restriction of) a vector in
+that block's row space, and vanishes on the free points of S′. Since u ↦ uB′ is injective, the
+number of aligned u is at most Π_j 𝔭^{r_j} over the blocks meeting S′. Each aligned uB′ has support of
+size ≥ d_min(B_j) for some j.
+*Proof.* (1) By Lemma T, digit_s(x+Δ) = x_s + Δ_s + κ_s mod b on S′. (2) Couple κ_s to
+κ′_s = 1[U_s + φ_s ≥ 1], with U_s built from G_s. The U_s are independent and uniform, and independent
+of all digits at points of A, whether block or free. (3) Then
+E[ω^{w·(x+Δ+κ′)}] = ω^{w·Δ}·E[ω^{w·x_{S′}}]·Π_s E[ω^{w_s κ′_s}] for w = uB′. The middle factor is 0
+unless u is aligned, in which case it has modulus 1. Each carry factor is ≤ 1 − c_η, because φ_s(Δ) ∈ [η, 1−η]
+by the design. Expanding the indicator of B′y = s′ in characters gives the bound for the coupled
+event. (4) On {κ_s ≠ κ′_s}, which has probability ≤ b^{−g}, the r′ − 1 constraints of B′ not pinned
+by s still hold with probability ≤ 𝔭^{−(r′−1)}(1 + …), by the same computation on S′ ∖ {s}. ∎
+With d_min(B_j) ≥ r_j²/4 and r_j ≫ 1/c_η, the aligned sum is ≤ Σ_j 𝔭^{r_j}(1 − c_η)^{r_j²/4}, which is tiny.
+Summing over the wrong shifts (≤ 3^{|K|}) and over class codes from programs p with
+rank ≥ 2|p| + θ_k gives ≤ 3^{|K|}·2·𝔭^{−θ_k}/(1 − 2/𝔭²), which is summable for θ_k = 2k + 10.
+
+**Construction-side requirements found while checking F.**
+* Minimum distance: the chosen block matrices need d_min(B_j) ≳ r_j². Random r × r² matrices satisfy this
+  with probability ≥ 1 − 2^r·e^{−r²/8}. But `SparseCandidateList` only guarantees sparsity and rank under
+  large masks, which control *most* candidates for each mask, not the chosen one's distance. So Lemma 4 needs
+  a third verified property, which the same counting argument gives, and the effective
+  construction must check it.
+* Confined supply: PoolSupply must hold for A. The repository already contains the needed trick in
+  `KLGen/ResiduePools.lean` (`exists_fixed_partitions_residue_pools`, used by `ResidueConstruction`).
+  It adds an auxiliary scan rule (`residueScan`) that reads exactly the target residue class,
+  `augmented` puts it in front of the protected rules, and `limsup_gt_half` / `eventually_residue`
+  then force the weak-limit subsequence, hence every pool, into the class. Replacing `residueScan` by
+  a scan rule that reads the points of A in increasing order (A is computable and infinite) should give
+  PoolSupply for A by the same proof. Blocks may straddle windows; the zero-stake sacrifice rule above
+  handles that.
 
 ## Removing the number theory from Lemma E (revised plan)
 
@@ -177,14 +197,16 @@ of powers of 2 in base 3, which nobody can prove. Two changes avoid it:
    unknowns: 3^k hypotheses for a block in window k. A resolution reads one reserved digit whose value
    is the same in every consistent hypothesis. Each window has one fresh reserved digit, so there are
    infinitely many resolutions.
-2. **Supports in a residue class.** We choose the measure, through the pool supply A of
-   `exists_sequence`. Put every support of a block in window k = [3^{2ρ_k}, 1.58·ρ_{k+1} − g] inside one
-   residue class z ≡ ρ*_k (mod P_k = 2·3^{ρ_k − 1}), with positions spaced at least g apart. Since 2 is
-   a primitive root modulo every 3^m, 2^z mod 3^{ρ_k} = u_k for every such z, where u_k is any unit we
-   like. For a shift Δ_e = Σ_{i≤k} e_i·3^{−ρ_i} (e ≠ 0, |e_i| ≤ 2), every support position has the
-   *same* carry probability φ(e) = frac(u_k·N_e/3^{ρ_k}) with N_e = Σ e_i 3^{ρ_k − ρ_i}. For each e,
-   at most a fraction ≈ 2η of the units are bad, so with η = 5^{−k}/4 some u_k makes all 5^k − 1 shifts
-   generic. The only arithmetic used is that 2 is a primitive root mod 3^m (it is mod 9, hence mod all
+2. **Supports in nested residue classes.** We choose the measure, through the pool supply A of
+   `exists_sequence`. Let window k be the binary positions in [1.58ρ_k + g, 1.58ρ_{k+1} − g), and let
+   A = ∪_k {z in window k : 2^z ≡ u_k (mod 3^{ρ_k})}, with units chosen nested, u_{k+1} ≡ u_k
+   (mod 3^{ρ_k}). Points of window k are spaced P_k = 2·3^{ρ_k−1} apart (2 is a primitive root mod every
+   3^m), and the tower makes ρ_{k+1} ≫ P_k, so each window holds very many of them. Nesting gives
+   2^z ≡ u_k (mod 3^{ρ_k}) for every z ∈ A in window ≥ k. A block may therefore straddle windows. For a shift Δ_e = Σ_{i≤k} e_i·3^{−ρ_i} (e ≠ 0, |e_i| ≤ 2), every support position has the
+   *same* carry probability φ(e) = frac(u_k·N_e/3^{ρ_k}) with N_e = Σ e_i 3^{ρ_k − ρ_i}. Choose u_{k+1}
+   among the lifts u_k + 3^{ρ_k}t. Combinations not involving ρ_{k+1} keep their value, while those
+   involving it move along a grid of mesh 3^{ρ_k − ρ_{k+1}}, so for each one at most a fraction ≈ 2η of
+   the lifts is bad. With η_k = 5^{−k}/4, a good nested choice exists at every level. The only arithmetic used is that 2 is a primitive root mod 3^m (it is mod 9, hence mod all
    3^m).
    Direction 3 ⇏ 2: use binary reserved digits and ternary blocks. 3 generates the index-2 subgroup of
    (Z/2^ρ)^× (units ≡ 1, 3 mod 8), which is still large enough for the counting.
