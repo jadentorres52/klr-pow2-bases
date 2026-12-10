@@ -219,5 +219,15 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
      KLGen PoolAdvice) inside a single finite window of unbounded size; the existing lemma gives pools inside an
      infinite computable set. Equidistribution of F_s(B) is not needed if the attacker only uses good columns and
      the construction confines blocks to good positions (computable), but the pool lemma for finite windows is.
-   Next: read KLGen PoolAdvice / Pool.exists_weighted_queryPartition to see whether pools can be taken inside any
-   sufficiently large finite set above z; if yes, design (A) or (B) is a long but direct formalization.
+   - Pool requirement (KLGen/LM/PoolConstruction.lean, GoodPool): a pool G of size M above z such that each of the
+     first ℓ scans either reads all of G (on its fixed partition set H i, up to η) or misses ≥ τ M positions of G
+     (off H i, up to η). The existing pools come from a sequence a_k → ∞ along which the weighted query probabilities
+     converge (KLGen/LM/PoolWeighted.lean, exists_weighted_limsup_sequence); nothing forces many such positions into
+     one finite window, and an adversarial scan can behave differently at each window. So designs (A)/(B) need a new
+     pool theorem ("homogeneous pools inside single windows of unbounded size"), i.e. new mathematics inside the
+     Liu–Meng construction, not only formalization.
+   - Spread blocks (columns in several windows, all their blind spots open, joint hypotheses) avoid single-window
+     pools only if each touched window holds ≥ c ≈ log(#windows) columns of the code; the Liu–Meng support is chosen
+     by its own sparse search inside the pool, so this is not guaranteed either.
+   Blocker (2026-12-10 23:40Z): a pool theorem for finite windows (or a Liu–Meng variant whose block supports are
+   clustered); no approach yet.
