@@ -1,0 +1,84 @@
+\begin{thebibliography}{10}
+\providecommand{\url}[1]{\texttt{#1}}
+\providecommand{\urlprefix}{URL }
+\providecommand{\doi}[1]{https://doi.org/#1}
+
+\bibitem{nanoda}
+Bailey, C.: nanoda\_lib: an external type checker for {Lean}~4.
+  \url{https://github.com/ammkrn/nanoda_lib}
+
+\bibitem{Bienvenu2008}
+Bienvenu, L.: Caract{\'e}risations de l'al{\'e}atoire par les jeux:
+  impr{\'e}dictibilit{\'e} et stochasticit{\'e}. Ph.D. thesis, Universit{\'e}
+  de Provence (2008)
+
+\bibitem{DowneyHirschfeldt2010}
+Downey, R.G., Hirschfeldt, D.R.: Algorithmic Randomness and Complexity. Theory
+  and Applications of Computability, Springer, New York (2010).
+  \doi{10.1007/978-0-387-68441-3}
+
+\bibitem{KjosHanssen2026}
+Kjos-Hanssen, B.: Base dependence and lowness for {Kolmogorov--Loveland}
+  randomness. arXiv:2611.39150 (2026), version~1, 28~November 2026
+
+\bibitem{klr}
+Kjos-Hanssen, B.: klr: a {Lean} formalization of {Kolmogorov--Loveland} versus
+  {Martin-L{\"o}f} randomness, base-four non-invariance, and effective degree
+  bounds. \url{https://github.com/bjoernkjoshanssen/klr} (2026), commit
+  \texttt{4fbf830}, 28~November 2026
+
+\bibitem{repo}
+Formalization accompanying this paper.
+  \url{https://github.com/jadentorres52/klr-pow2-bases} (2026), commit
+  \texttt{ce52fcf}
+
+\bibitem{LiuMeng2026}
+Liu, C., Meng, B.: Separating {Kolmogorov--Loveland} randomness from
+  {Martin-L{\"o}f} randomness. arXiv:2611.31004 (2026), version~1, 23~November
+  2026
+
+\bibitem{MartinLof1966}
+Martin-L{\"o}f, P.: The definition of random sequences. Information and Control
+   \textbf{9},  602--619 (1966)
+
+\bibitem{Merkle2003ccc}
+Merkle, W.: The complexity of stochastic sequences. In: Proceedings of the 18th
+  Annual {IEEE} Conference on Computational Complexity ({CCC} 2003). pp.
+  230--235. IEEE Computer Society (2003)
+
+\bibitem{Merkle2003jsl}
+Merkle, W.: The {Kolmogorov--Loveland} stochastic sequences are not closed
+  under selecting subsequences. Journal of Symbolic Logic  \textbf{68}(4),
+  1362--1376 (2003). \doi{10.2178/jsl/1067620192}
+
+\bibitem{MMNRS2006}
+Merkle, W., Miller, J.S., Nies, A., Reimann, J., Stephan, F.:
+  {Kolmogorov--Loveland} randomness and stochasticity. Annals of Pure and
+  Applied Logic  \textbf{138}(1--3),  183--210 (2006)
+
+\bibitem{MillerNies2006}
+Miller, J.S., Nies, A.: Randomness and computability: open questions. Bulletin
+  of Symbolic Logic  \textbf{12}(3),  390--410 (2006).
+  \doi{10.2178/bsl/1154698740}
+
+\bibitem{Lean4}
+de~Moura, L., Ullrich, S.: The {Lean}~4 theorem prover and programming
+  language. In: Automated Deduction -- {CADE} 28. Lecture Notes in Computer
+  Science, vol. 12699, pp. 625--635. Springer (2021).
+  \doi{10.1007/978-3-030-79876-5_37}
+
+\bibitem{MSU1998}
+Muchnik, A.A., Semenov, A.L., Uspensky, V.A.: Mathematical metaphysics of
+  randomness. Theoretical Computer Science  \textbf{207}(2),  263--317 (1998)
+
+\bibitem{Rute2016}
+Rute, J.: Computable randomness and betting for computable probability spaces.
+  Mathematical Logic Quarterly  \textbf{62}(4--5),  335--366 (2016).
+  \doi{10.1002/malq.201200089}, section numbers as in arXiv:1203.5535v4
+
+\bibitem{Mathlib}
+{The mathlib Community}: The {Lean} mathematical library. In: Proceedings of
+  the 9th {ACM SIGPLAN} International Conference on Certified Programs and
+  Proofs ({CPP} 2020). pp. 367--381. ACM (2020). \doi{10.1145/3372885.3373824}
+
+\end{thebibliography}
