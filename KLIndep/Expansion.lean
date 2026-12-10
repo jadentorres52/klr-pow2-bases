@@ -1,4 +1,4 @@
-import Mathlib.Data.Real.Archimedean
+import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import KLBase.StatementGeneral
 
 /-!
@@ -21,15 +21,29 @@ noncomputable def digitNat (b : ℕ) (x : ℝ) (n : ℕ) : ℕ := ⌊(b : ℝ) ^
 noncomputable def expansion (b : ℕ) (hb : 0 < b) (x : ℝ) : ℕ → Fin b :=
   fun n => ⟨digitNat b x n, Nat.mod_lt _ hb⟩
 
+/-- `⌊b y⌋₊ / b = ⌊y⌋₊` for a positive natural `b` and any real `y`. -/
+theorem floor_mul_div (b : ℕ) (hb : 0 < b) (y : ℝ) : ⌊(b : ℝ) * y⌋₊ / b = ⌊y⌋₊ := by
+  have hbR : (0 : ℝ) < b := by exact_mod_cast hb
+  rcases lt_or_ge y 0 with hy | hy
+  · have h1 : ⌊(b : ℝ) * y⌋₊ = 0 := Nat.floor_eq_zero.mpr (by nlinarith)
+    have h2 : ⌊y⌋₊ = 0 := Nat.floor_eq_zero.mpr (by linarith)
+    simp [h1, h2]
+  · apply Nat.div_eq_of_lt_le
+    · apply Nat.le_floor
+      have := Nat.floor_le hy
+      push_cast
+      nlinarith
+    · rw [Nat.floor_lt (by positivity)]
+      have := Nat.lt_floor_add_one y
+      push_cast
+      nlinarith
+
 /-- One more digit: `⌊b^(m+1) x⌋₊ = b ⌊b^m x⌋₊ + (⌊b^(m+1) x⌋₊ mod b)`. -/
 theorem floor_pow_succ (b : ℕ) (hb : 0 < b) (x : ℝ) (m : ℕ) :
     ⌊(b : ℝ) ^ (m + 1) * x⌋₊ = b * ⌊(b : ℝ) ^ m * x⌋₊ + ⌊(b : ℝ) ^ (m + 1) * x⌋₊ % b := by
-  have hb' : (b : ℝ) ≠ 0 := by exact_mod_cast hb.ne'
   have hdiv : ⌊(b : ℝ) ^ (m + 1) * x⌋₊ / b = ⌊(b : ℝ) ^ m * x⌋₊ := by
-    rw [← Nat.floor_div_nat]
-    congr 1
-    field_simp
-    ring
+    rw [show (b : ℝ) ^ (m + 1) * x = (b : ℝ) * ((b : ℝ) ^ m * x) by ring]
+    exact floor_mul_div b hb _
   have := Nat.div_add_mod (⌊(b : ℝ) ^ (m + 1) * x⌋₊) b
   rw [hdiv] at this
   omega
@@ -65,14 +79,14 @@ theorem floor_pow_add_mod (b : ℕ) (hb : 0 < b) (x : ℝ) (m k : ℕ) :
     ⌊(b : ℝ) ^ (m + k) * x⌋₊ % b ^ k =
       digitsVal b ((List.range k).map fun j => expansion b hb x (m + j)) := by
   induction k with
-  | zero => simp [digitsVal]
+  | zero => simp [digitsVal, Nat.mod_one]
   | succ k ih =>
     rw [List.range_succ, List.map_append, List.map_singleton, digitsVal_append_singleton, ← ih]
     have hstep := floor_pow_succ b hb x (m + k)
     have key := mul_add_mod_mul b ⌊(b : ℝ) ^ (m + k) * x⌋₊
       (⌊(b : ℝ) ^ (m + k + 1) * x⌋₊ % b) (b ^ k) (Nat.mod_lt _ hb) (pow_pos hb k)
     rw [← hstep] at key
-    rw [show m + (k + 1) = m + k + 1 by ring, pow_succ, Nat.mul_comm (b ^ k) b, key]
+    rw [show m + (k + 1) = m + k + 1 by ring, show b ^ (k + 1) = b * b ^ k by ring, key]
     rfl
 
 /-- **Base `b^a` versus base `b`.** For every real `x`, the base-`b^a` expansion of `x` is the
@@ -86,5 +100,6 @@ theorem expansion_pow_eq_baseView (b : ℕ) (hb : 0 < b) (a : ℕ) (x : ℝ) :
   rw [show a * n + a = a * (n + 1) by ring] at h
   push_cast
   rw [← pow_mul, h]
+  rfl
 
 end KLIndep
