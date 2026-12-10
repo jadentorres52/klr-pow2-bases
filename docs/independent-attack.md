@@ -112,6 +112,41 @@ Write δ = d·b′^{−β} (0 < |d| < b′), and let x + δ be computed mod 1.
   The worst case is a code that reuses a block's support and matrix with a different syndrome. There D
   gives 𝔭^{−r_j}(1 + o(1)) for each fixed syndrome.
 
+## Proofs of Lemmas T, C2 and D
+
+Positions are 1-indexed: digit_n(y) = ⌊bⁿy⌋ mod b.
+
+**Lemma T.** Fix every base-b digit of x outside a finite set S. For t ∈ (Z/b)^S let x_t be the real
+with digits t on S, and let y_t = x_t + δ mod 1. Then for s ∈ S,
+  digit_s(y_t) = (t_s + δ_s + A_s + κ_s(t_{s′} : s′ ∈ S, s′ > s)) mod b,
+where δ_s = digit_s(δ), A_s depends only on the fixed digits, and κ_s ∈ {0,1} is the carry
+1[frac(b^s x_t) + frac(b^s δ) ≥ 1]. In particular t ↦ (digit_s(y_t))_{s∈S} is a triangular bijection.
+*Proof.* ⌊b^s(x_t + δ)⌋ = ⌊b^s x_t⌋ + ⌊b^s δ⌋ + κ_s. Modulo b, ⌊b^s x_t⌋ ≡ t_s + (fixed digit terms),
+because the digits t_{s′} with s′ < s enter with factors b^{s−s′}, which are multiples of b.
+frac(b^s x_t) involves only digits finer than s. Subtracting the integer ⌊x_t + δ⌋ changes no digit.
+Invert from the finest position of S to the coarsest. ∎
+
+**Lemma C2 (coupling).** Let z_1, …, z_m be positions whose gaps G_i = {z_i+1, …, z_i+g} are pairwise
+disjoint, with digits on ∪G_i i.i.d. uniform and independent of all other digits. Put
+U_i = Σ_{k≤g} x_{z_i+k} b^{−k} and κ′_i = 1[U_i + φ_i ≥ 1], where φ_i = frac(b^{z_i}δ). Then the κ′_i
+are independent, κ′_i is Bernoulli(φ′_i) with |φ′_i − φ_i| ≤ b^{−g}, the κ′_i are independent of every
+digit outside ∪G_i, and P(κ_i ≠ κ′_i) ≤ b^{−g}.
+*Proof.* frac(b^{z_i}x) = U_i + b^{−g}R_i with R_i ∈ [0,1). The two carries differ only when
+U_i ∈ [1 − φ_i − b^{−g}, 1 − φ_i), which has probability ≤ b^{−g} because U_i is uniform on a grid of
+mesh b^{−g}. Each κ′_i is a function of the digits in G_i alone. ∎
+So the true carries are within total variation m·b^{−g} of independent Bernoulli(φ_i) variables that
+are independent of the block digits.
+
+**Lemma D.** Let block j have support S_j (each position with a free gap of length g below it) and
+matrix B_j of rank r over Z/𝔭, and let x ∈ E_j. Then
+  P_ρ(x + δ ∈ E_j) ≤ 𝔭^{−r} + max_{u≠0} Π_{s ∈ supp(uB_j)} |1 − φ_s + φ_s ω^{(uB_j)_s}| + |S_j|·b^{−g},
+where ω = e^{2πi/𝔭}.
+*Proof.* Addition with carry gives digit_s(x+δ) = digit_s(x) + δ_s + κ_s mod b, and 𝔭 | b, so
+B_j·digit_{S_j}(x+δ) = s_j + B_j(δ_{S_j} + κ_{S_j}) mod 𝔭. Replace κ by κ′ (Lemma C2) and expand
+1[B_j κ′ = −B_jδ] in characters of (Z/𝔭)^r. ∎
+With φ_s ∈ [η, 1 − η] at every support position, each factor is ≤ 1 − c·η, so the middle term is
+≤ (1 − cη)^{d_min(B_j)}.
+
 ## Removing the number theory from Lemma E (revised plan)
 
 Lemma E as stated needs the binary digits of d/3^β to be non-degenerate at the positions of an
