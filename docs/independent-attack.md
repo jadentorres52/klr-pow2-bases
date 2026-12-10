@@ -147,6 +147,24 @@ B_j·digit_{S_j}(x+δ) = s_j + B_j(δ_{S_j} + κ_{S_j}) mod 𝔭. Replace κ by 
 With φ_s ∈ [η, 1 − η] at every support position, each factor is ≤ 1 − c·η, so the middle term is
 ≤ (1 − cη)^{d_min(B_j)}.
 
+**Lemma F (class codes; proof outline).** The attacker can compute the residue classes C_k of the
+design, so it may restrict to codes whose support lies in C_k within window k. True block codes are
+of this kind. For such a code c = (S′, B′, s′) of rank r′ and a wrong shift Δ:
+* free positions of S′ have uniform digits, independent of everything finer, so any character that
+  involves one of them vanishes;
+* positions of S′ in a block have carries coupled to independent Bernoulli(φ(Δ)) variables,
+  φ ∈ [η, 1−η]. The coupling fails at a position with probability ≤ b^{−P_k}, and on failure the
+  other r′ − 1 constraints still hold with probability ≤ 𝔭^{−(r′−1)}, so the error is multiplicative;
+* the remaining characters come from codewords w of block row spaces with support in S′. There are at
+  most 𝔭^{Σ r_j} of them, each of size ≤ Π_{s∈supp w}|1 − φ + φω^{w_s}|.
+Hence P(x + Δ ∈ E(c)) ≤ 𝔭^{−r′}(1 + ε_k), where ε_k → 0 provided the block matrices satisfy
+Σ_{w≠0} (1 − cη)^{|supp w|} ≪ 1. A random r × r² matrix satisfies this with high probability. So does
+the explicit B = [I_r | I_r | … | I_r], whose nonzero codewords have weight ≥ r.
+The sum over codes with rank ≥ 2|p| + θ is then ≤ 2·𝔭^{−θ}·Σ_ℓ (2/𝔭²)^ℓ, finite for 𝔭 ≥ 2.
+* Construction-side requirement: Liu–Meng's candidate list (Lemma 4) must also guarantee this
+  weight-enumerator bound, or use the explicit matrix. Both mean modifying `SparseListConstruction`;
+  the rank-under-masks property alone does not imply it.
+
 ## Removing the number theory from Lemma E (revised plan)
 
 Lemma E as stated needs the binary digits of d/3^β to be non-degenerate at the positions of an
