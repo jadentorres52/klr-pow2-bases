@@ -187,11 +187,16 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
    Composite b′ with two distinct primes (6, 10, …) and pairs with every prime of b′ dividing b (6 → 2) stay open.
 6. DONE (2026-12-10 22:55Z): q = P·b^k (KLIndep/Gen3) and common roots (b = r^y, q = P r^x).
 7. NEXT (open independent pairs):
-   (a) P ≥ 2 but R and b not powers of a common integer, e.g. (b, q) = (6, 10), (10, 6), (12, 10). Need block positions
-       a with b^(a+1)·R^-(β_i+1) ≡ σ_i (1 + P^(β_i+1−c) W_i) (mod P^(β_i+1)) for all blind spots i ≤ m at once, σ_i small
-       units. R^-(β+1) is not in <b> modulo P-powers in general; choose β_i in a residue class making R^(β_i+1) ∈ <b>·(small)
-       (e.g. R^(ord) ≡ 1 mod P), then align the nested conditions via the discrete logarithm of R^(β+1) to base b modulo
-       P^(β+1) (computable; needs a Lean development of 1 + P Z_P as a pro-cyclic group).
-   (b) Every prime of q divides b, e.g. (6, 2), (6, 4), (12, 18): a base-q digit shift is a b-adic rational at the scale
-       of the block positions, so it changes only finitely many base-b digits near the block positions deterministically;
-       the blind-spot method gives nothing. No approach yet.
+   (a) P ≥ 2 but R and b not powers of a common integer, e.g. (b, q) = (6, 10), (10, 6), (12, 10). Worked example
+       (6, 10), P = 5, R = 2 (paper, 2026-12-10 22:58Z): need 6^(a+1) ≡ 2^(β+1) σ (1 + 5^(β+1−c) W) (mod 5^(β+1)) with σ
+       small and 5 ∤ σW. Take blind spots with β+1 in a fixed class mod 4 (σ constant, σ ≡ 2^-(β+1) mod 5); since 6
+       generates 1 + 5Z modulo 5^N and log_6 2 := log(16)/(4 log 6) is a 5-adic unit, the condition on a is
+       v_5(a + 1 − λ_β) = β − c with λ_β = log_6(2^(β+1) σ) mod 5^β, and λ_β' − λ_β = (β' − β) log_6 2. Blind spots
+       β_(i+1) = β_i + 4·5^(β_i − c) make v_5(λ_(β_m) − λ_(β_i)) = β_i − c for all i < m, so one residue class modulo
+       5^(β_m) serves all i ≤ m; a_m = least element above the previous block position plus gap (computable by search).
+       Lean cost: discrete logarithms in 1 + P Z modulo P^N for prime P (exists_pow_eq via LTE), then the same Gen
+       pipeline with apos defined by bounded search. Composite P needs the product over its primes.
+   (b) Every prime of q divides b, e.g. (6, 2), (6, 4), (12, 18). A binary blind-spot shift is an exact base-6 shift,
+       so the parity constraints of base-6 blocks determine the unread bit from read bits (parity_6(i) = bit_i +
+       ⌊3^(i+1) f_i⌋ mod 2), but a short "twin" code (a true block with one syndrome bit flipped) misleads with
+       probability 1, so the error sum diverges. No approach yet.
