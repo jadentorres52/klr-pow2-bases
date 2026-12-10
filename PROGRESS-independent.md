@@ -145,7 +145,7 @@ gcd(P, r) = 1 ⇒ KL_b ⇏ KL_q. Instances: KL₂ ⇏ KL₆, KL₄ ⇏ KL₆, KL
 (telescoping tower without vfac: rho (i+1) = rho i + n P^(rho i + 1 − c − t), apos m = k (rho (m+1) + 1) − 1; carry
 constant M = P^c ≥ q; A_modEq, frac_core, frac_bounds). Axioms propext, Classical.choice, Quot.sound.
 
-## Result (2026-12-10 23:35Z): radical criterion
+## Result (2026-12-10 23:11Z): radical criterion
 `KLBase.Independent.independentRadicalStatement` (KLBase/StatementIndependentRadical.lean, sha256 c7a6cf28…5be9aed,
 imports only KLBase.StatementIndependent; proof KLIndep/MainRadical.lean): for q, b ≥ 2, if some prime of q does not
 divide b then ∃ x ∈ [0,1), KL_b x ∧ ¬KL_q x (also partial strategies). Equivalently (`inclusionRadicalStatement`):
@@ -197,7 +197,7 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
        and K with 2λ^K < 1. Generalize ShiftCode.law_coupledEvent_le from 69/100 to a general λ.
    Composite b′ with two distinct primes (6, 10, …) and pairs with every prime of b′ dividing b (6 → 2) stay open.
 6. DONE (2026-12-10 22:55Z): q = P·b^k (KLIndep/Gen3) and common roots (b = r^y, q = P r^x).
-7. DONE (2026-12-10 23:35Z): radical criterion (every pair with a prime of q not dividing b), KLIndep/Gen4.
+7. DONE (2026-12-10 23:11Z): radical criterion (every pair with a prime of q not dividing b), KLIndep/Gen4.
 8. OPEN: rad(q) ⊆ rad(b) with q not a power of a root of b, e.g. (b, q) = (6, 2), (6, 4), (12, 18), (10, 4): is
    KL_b ⊆ KL_q? A binary blind-spot shift is an exact base-6 shift, so the parity constraints of base-6 blocks
    determine the unread bit from read bits (parity_6(i) = bit_i + ⌊3^(i+1) f_i⌋ mod 2), but a short "twin" code (a
