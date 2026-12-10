@@ -155,4 +155,15 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
 ## Next steps
 1. DONE converse KL₃ ⇏ KL₂ (2026-12-10 20:55Z).
 2. DONE Phase 0 audit and freeze (2026-12-10 21:20Z).
-3. Clean lint warnings (line length, deprecations) in KLIndep.
+3. DONE lint cleanup (no warnings in KLIndep).
+4. DONE general theorem for attacker bases q ∈ {2, 3}, q ∤ b (2026-12-10 21:55Z).
+5. NEXT: attacker bases b′ = q^k (q prime, q ∤ b). Two changes are needed.
+   (a) Description budget K|p| instead of 2|p|. The budget in the Liu–Meng construction is an eventual
+       statement in the rank r (Klr.StageProgramLength.eventually_programFor_stage_budget; program length is
+       O(size r)), so it holds for every constant K; the constant 2 is hard-coded in StagePrepared.program_budget,
+       StageOneStepDefs.budget, StageStep, StageRecursion, StageConstruction, ConfinedStageRecursion,
+       ConfinedStageConstruction.exists_sequence. Plan: copies of these files under KLIndep/Budget/ with K.
+   (b) Tower for M = q^(k(β+1)): u^(q^(kβ - s)) = 1 + q^(kβ) W mod q^(kβ+k) with q ∤ W (LTE), so every shift
+       d·b′^-(β+1), 0 < d < b′, has carry fraction within 1/b′ − ε of an integer at worst: λ = 1 − 1/(2b′),
+       and K with 2λ^K < 1. Generalize ShiftCode.law_coupledEvent_le from 69/100 to a general λ.
+   Composite b′ with two distinct primes (6, 10, …) and pairs with every prime of b′ dividing b (6 → 2) stay open.
