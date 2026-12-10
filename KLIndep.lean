@@ -15,3 +15,11 @@ public import KLIndep.Hypothesis
 public import KLIndep.AttackRun
 public import KLIndep.Prob23
 public import KLIndep.Separation23
+public import KLIndep.Tower32
+public import KLIndep.Attack32
+public import KLIndep.AttackStrategy32
+public import KLIndep.Hypothesis32
+public import KLIndep.AttackRun32
+public import KLIndep.Prob32
+public import KLIndep.Separation32
+public import KLIndep.Incomparable
