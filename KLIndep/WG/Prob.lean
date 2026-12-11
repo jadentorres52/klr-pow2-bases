@@ -246,7 +246,7 @@ def Misled (Y : ℕ → Fin q) (i : ℕ) : Prop :=
       HypSat q b 𝔭 c Y σ
 
 variable (q b 𝔭) in
-/-- `X` admits a misleading eligible code at index `i`. -/
+/-- `X` has a misleading eligible code at index `i`. -/
 def misledSet (i : ℕ) : Set (ℕ → Fin b) :=
   {X | NotEventuallyTop b X ∧ Misled q b 𝔭 (Yof q b X) i}
 

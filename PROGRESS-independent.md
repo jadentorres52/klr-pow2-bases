@@ -303,3 +303,33 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
    powers of b*, numerators powers of a unit U coprime to b*; target the periodic point 1/(b^m − 1) (b^m − 1 ≥ q)
    so that every multiple j < q stays 1/(b^m−1) away from integers; discrete logs via Gen2.base_of_coprime and
    Gen4.dlog_exists modulo powers of b*; attacker over Fin q with 2q − 1 shift numerators per window.
+
+## Result (2026-12-11 03:30Z): all multiplicatively independent pairs; characterization of all implications
+`KLBase.Independent.independentBasesStatement` (new statement file KLBase/StatementIndependentBases.lean, sha256
+d5776b87…0f3f601, imports only KLBase.StatementIndependent; proofs KLIndep/MainIndependentBases.lean): for q, b ≥ 2
+with b^m ≠ q^n for all m, n ≥ 1, ∃ x ∈ [0,1), KLReal b x ∧ ¬KLReal q x (also partial strategies:
+`independentBasesStatementPartial`); `incomparableIndependentStatement`: independent bases are incomparable;
+`inclusionCharacterizationStatement` (+ Partial): for q, b ≥ 2, (∀ x ∈ [0,1), KLReal b x → KLReal q x) ↔
+∃ k ≥ 1, q = b^k. Axioms propext, Classical.choice, Quot.sound (scripts/AxiomCheckIndependentBases.lean, which also
+checks the statement by `rfl` and derives 6 ⇏ 2, 2 ⇒ 4, 4 ⇏ 2 from it).
+Proof structure:
+- some prime of q not dividing b: radical criterion (`independentRadicalStatement`);
+- rad q ⊆ rad b, independent: `KLIndep.WG.goodG_of` (KLIndep/WG/Exists.lean) builds the data: p = prime of q
+  maximizing v_p(q)/v_p(b), α = v_p(q), γ = v_p(b), q^γ ∣ b^α, U = b^α/q^γ ≥ 2 (independence), p ∤ U;
+  b' = gcd(b, U^b), b* = b/b' coprime to U, b* ≥ 2 (else p ∣ U); base case U^n0 = 1 + b*^t W from
+  Gen2.base_of_coprime; m = 2q; q ∣ b^q. Then `KLIndep.WG.exists_real_klb_not_klq`;
+- dependent bases: b = r^a, q = r^c (`Nat.exists_eq_pow_of_pow_eq_pow`); a ∣ c gives q = b^(c/a) and the
+  implication (`klReal_pow_of_klReal`); a ∤ c contradicts the inclusion by `freeCorollaryStatement` with s = r^c.
+Files KLIndep/WG/ (general port of W62, attacker over Fin q):
+- Tower/Frac/Win: blind spots be k + 1 = γ Bm k, window points pt k t + 1 = α Bm − t0 + m(Gp+1)t; targets with
+  Lp base-B digits 1 (B = b^m), discrete logs of U^n0 modulo b*^t0; fracG: carry fractions in [1/B, 3/4]
+  for every numerator j and N − j, 0 < j < q (Gen2 form frac_pos/frac_neg); coarse blind spots divide out
+  (q^(be k'+1) ∣ b^s for k' < k via q ∣ b^c0); gaps tiny (b^(s+1+Gp) ≤ q^(be(k+1))).
+- Attack: q-ary hypothesis words, allDecided over all q values of each blind spot, verdict = the unique value
+  a < q at the resolved window with a satisfying word (Gen4.unique); thr = K|p| + K nWin + i + 10, K = 8Bq.
+- Hyp/Coupled: as W62 with shifts e ∈ {0} ∪ {j} ∪ {N − j}; uniform_carry_leQ with M = B (4B ≤ b^Gp).
+- Prob: 2q − 1 shift patterns per window, (2q − 1) λ^K ≤ 1 from 2λ^(8B) < 1; P(BadG) ≤ 12(2q−1) b^-Gp,
+  Gp k = 2k + q + m + 8; misleading ≤ 2·2^-i + λ^(i+10)/(1 − 2λ^(8B)).
+- Strategy/Run: capital ((q+1)/2)^wins / 2^losses (fair over Fin q, Gen4.sum_fin_ite).
+- Separation: window-confined LM construction with K w = 8Bq·w, L n w = w(K w + n + 10), 𝔭 = minFac b.
+The remaining case of the 2-day time box is closed.
