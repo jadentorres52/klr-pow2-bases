@@ -263,3 +263,8 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
    - Plan: P1 multi-window pool theorem (new files KLIndep/Windows/…); P2 construction with pool predicate and
      stage-dependent budget; P3 windows and good positions for (6, 2); P4 parallel joint-hypothesis attacker;
      P5 KL_6 ⇏ KL_2.
+   2026-12-11 01:29Z: the same instructions were sent again; the time box is counted from this message and ends
+   2026-12-13 01:29Z. Done so far (new files, build clean): KLIndep/Windows/Coverage.lean (window systems,
+   interval coverage, limCov, exists_interval_gt, exists_cutoff), Limit.lean (canonical intervals, ClumpPartition:
+   fixed high sets from weak limits of interval read fractions, high_deficit_tendsto), Greedy.lean (greedy choice
+   of one block per clump by conditional expectations).

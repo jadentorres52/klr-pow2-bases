@@ -14,3 +14,4 @@
 2026-12-10 23:11Z | Phase 5+ | radical criterion formalized: a prime of q not dividing b => KL_b does not imply KL_q (independentRadicalStatement; inclusion forces rad q ⊆ rad b; 6 and 10 incomparable), discrete logs in KLIndep/Gen4, standard axioms | sorry 0
 2026-12-10 23:29Z | Phase 5+ | stopped: open case rad(q) ⊆ rad(b) (e.g. 6 vs 2) blocked on a pool theorem for finite windows in the Liu–Meng construction (finding E9 recorded); next scheduled: Dec 21 report | sorry 0
 2026-12-10 23:37Z | Phase 6 (2-day time box) | resumed on rad(q) ⊆ rad(b) (e.g. 6 vs 2): studying Liu–Meng pools/partitions for single finite windows | sorry 0
+2026-12-11 01:29Z | Phase 6 (time box to 2026-12-13 01:29Z) | multi-window pool lemma: window coverage limit, fixed partitions from interval weak limits, greedy block choice proved (KLIndep/Windows); now block algebra | sorry 0
