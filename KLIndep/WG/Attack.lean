@@ -432,10 +432,10 @@ def colDecided (q b : ℕ) (D : List ℕ) (f s a : ℕ) : Bool :=
 def colDigit (q b : ℕ) (D : List ℕ) (f s a : ℕ) : ℕ :=
   Gen4.lowB q b (hypPrefix q b D f s a) (prec q b f (winOf q b s)) (s + 1) % b
 
-/-- Every nonzero column is decided under both values of its blind spot. -/
+/-- Every nonzero column is decided under all `q` values of its blind spot. -/
 def allDecided (q b 𝔭 : ℕ) (c : Data) (D : List ℕ) (f : ℕ) : Bool :=
   Klr.EffectiveScan.boundedAll (fun s => !Gen4.colNonzero 𝔭 c s ||
-    (colDecided q b D f s 0 && colDecided q b D f s 1)) (width c)
+    Klr.EffectiveScan.boundedAll (fun a => colDecided q b D f s a) q) (width c)
 
 /-- Every window of the code has its blind spot below the frontier. -/
 def allBelow (q b 𝔭 : ℕ) (c : Data) (f : ℕ) : Bool :=
@@ -454,10 +454,7 @@ def satAt (q b 𝔭 : ℕ) (c : Data) (D : List ℕ) (f j a : ℕ) : Bool :=
 
 /-- The verdict at window `j`. -/
 def verdict (q b 𝔭 : ℕ) (c : Data) (D : List ℕ) (f j : ℕ) : Option ℕ :=
-  if allDecided q b 𝔭 c D f then
-    (if satAt q b 𝔭 c D f j 0 && !satAt q b 𝔭 c D f j 1 then some 0
-      else if satAt q b 𝔭 c D f j 1 && !satAt q b 𝔭 c D f j 0 then some 1 else none)
-  else none
+  if allDecided q b 𝔭 c D f then Gen4.unique (fun a => satAt q b 𝔭 c D f j a) q else none
 
 /-- The bet proposed by program `m` at time `t`: a window and a value. -/
 def candidate (q b 𝔭 : ℕ) (t i f : ℕ) (D : List ℕ) (m : ℕ) : Option (ℕ × ℕ) :=
@@ -517,16 +514,12 @@ def stateOf (q b 𝔭 : ℕ) (v : List (Fin q)) : St := v.foldl (update q b 𝔭
 /-! ### Specifications -/
 
 theorem verdict_spec {c : Data} {D : List ℕ} {f j a : ℕ} (hv : verdict q b 𝔭 c D f j = some a) :
-    a < 2 ∧ allDecided q b 𝔭 c D f = true ∧ satAt q b 𝔭 c D f j a = true ∧
-      satAt q b 𝔭 c D f j (1 - a) = false := by
+    a < q ∧ allDecided q b 𝔭 c D f = true ∧ satAt q b 𝔭 c D f j a = true ∧
+      ∀ a' < q, satAt q b 𝔭 c D f j a' = true → a' = a := by
   unfold verdict at hv
-  split_ifs at hv with h1 h2 h3 <;> simp only [Option.some.injEq, reduceCtorEq] at hv
-  · subst hv
-    simp only [Bool.and_eq_true, Bool.not_eq_true'] at h2
-    exact ⟨by norm_num, h1, h2.1, h2.2⟩
-  · subst hv
-    simp only [Bool.and_eq_true, Bool.not_eq_true'] at h3
-    exact ⟨by norm_num, h1, h3.1, h3.2⟩
+  split_ifs at hv with h1
+  obtain ⟨ha, hs, hu⟩ := Gen4.unique_spec hv
+  exact ⟨ha, h1, hs, hu⟩
 
 theorem candidate_spec {t i f : ℕ} {D : List ℕ} {m j a : ℕ}
     (h : candidate q b 𝔭 t i f D m = some (j, a)) :
@@ -585,7 +578,7 @@ theorem decision_spec {s : St} {j a : ℕ} (hd : decision q b 𝔭 s = some (j, 
   obtain ⟨m, hm, hc⟩ := searchUpTo_spec 𝔭 hd
   exact ⟨m, hm, candidate_spec 𝔭 hc⟩
 
-theorem decision_lt {s : St} {j a : ℕ} (hd : decision q b 𝔭 s = some (j, a)) : a < 2 := by
+theorem decision_lt {s : St} {j a : ℕ} (hd : decision q b 𝔭 s = some (j, a)) : a < q := by
   obtain ⟨_, _, c, _, _, _, _, hv⟩ := decision_spec 𝔭 hd
   exact (verdict_spec 𝔭 hv).1
 
