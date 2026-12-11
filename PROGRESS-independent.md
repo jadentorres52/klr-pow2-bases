@@ -268,3 +268,9 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
    interval coverage, limCov, exists_interval_gt, exists_cutoff), Limit.lean (canonical intervals, ClumpPartition:
    fixed high sets from weak limits of interval read fractions, high_deficit_tendsto), Greedy.lean (greedy choice
    of one block per clump by conditional expectations).
+   2026-12-11 01:49Z P1 DONE: multi-window pool lemma `KLIndep.Windows.exists_fixed_partitions_window_pools`
+   (KLIndep/Windows/{Coverage, Limit, Greedy, Blocks, Witness, FinalPool, Search, Pools}.lean; axioms propext,
+   Classical.choice, Quot.sound; scripts/AxiomCheckWindows.lean). For any window system W and countable scan family:
+   fixed Borel H_i; for all ℓ, η > 0, z there are τ ∈ (0, 1/4), w ≥ 1 and one program e such that for all large M,
+   e(M) is a GoodPool (Liu–Meng bounds for H) made of w intervals of W in w distinct windows. Next: P2, the confined
+   construction driven by this supply, with the description budget constant chosen per stage (2K·w).
