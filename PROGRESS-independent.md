@@ -236,3 +236,30 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
    any existing Lean file or statement file; new work goes into new files only (incl. a new axiom-check script).
    Blocker as of 2026-12-10 23:28Z: a pool theorem for finite windows (or a Liu–Meng variant whose block supports are
    clustered); no approach yet.
+   2026-12-11 00:21Z analysis (time box):
+   - No-go for single windows. Window-coin scan π₀: in phase m read a reserve coin, then all of window W_m if the
+     coin is 0, else as many reserve positions (deterministic phase lengths). For nonempty G ⊆ W_m, π₀ reads all of G
+     iff coin_m = 0 and misses all of G otherwise, so GoodPool at W_m forces κ(H Δ {coin_m = 0}) < 2η; two windows
+     give κ({coin_m = 0} Δ {coin_m′ = 0}) = 2(1/𝔯)(1 − 1/𝔯) < 4η. So no PoolSupply with every pool inside one window
+     (η → 0 across stages). Stage-dependent partitions do not help: LateDropBound.law_lateEvent_le accepts H_j per
+     block, but then {coin_{m_k} = 0} ⊆ H_j for all k > j while H_j ⊆ {coin_{m_j} = 0}.
+   - Route: pools in w windows with w = w(η) → ∞ (w ≈ 8/(η τ²)). Pool = w clumps, each an interval of consecutive
+     points of the confinement set A inside one window. Fixed H_i = {y_i = 1}, y_i the weak limit of the read
+     fractions of a sequence of growing intervals J_k with weighted coverage → P̄ := lim_j limsup over aligned
+     2^j-intervals; clumps = random sub-intervals of far J_k (averaging gives the same y_i; cross terms vanish by
+     near-orthogonality across far J_k, Klr.PoolSelection). Certification as in Klr.PoolSoundness with P̄ in place of
+     p*: every interval of length ≥ L_0 beyond z′ has coverage < P̄ + 3s. The window-coin scan is diluted: it reads
+     all of a w-clump pool with probability 𝔯^(−w).
+   - Attack (q = 2 against b = 6): all blind spots open; for a found code c and a window j of c, joint hypotheses
+     over c's windows; verdict = common window-j value of all consistent hypotheses. Eligibility: an invertible
+     T×T minor inside window j's columns with T ≥ K|p| + k + 10 + w(c)·⌈log_{1/λ} 2⌉ (k = resolutions so far); then
+     P(misled) ≤ 2^{w(c)} λ^T. After resolving j, windows below j are abandoned (never read). True block n: support in
+     ≤ W_n windows, some window with rank ≥ r_n/W_n; needs a stage-dependent budget 2K·W_n|p| + … ≤ r_n (possible:
+     the budget is eventual in r and W_n is fixed before r).
+   - Good positions for (6, 2): for blind spot B, F_s = frac(3^(s+1)/2^(B−s)); with θ = u/2^N, u = 3^(B+1−N) mod 2^N,
+     F_(B−N+t) = frac(6^t θ), so F is good where θ has base-6 digit 2 or 3. Choosing B mod 2^(N−2) (3 generates the
+     units ≡ 1, 3 mod 8) fixes the first ⌊(N − 3)/log₂ 6⌋ base-6 digits of θ: unboundedly many provably good positions
+     per window (no equidistribution needed).
+   - Plan: P1 multi-window pool theorem (new files KLIndep/Windows/…); P2 construction with pool predicate and
+     stage-dependent budget; P3 windows and good positions for (6, 2); P4 parallel joint-hypothesis attacker;
+     P5 KL_6 ⇏ KL_2.
