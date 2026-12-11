@@ -274,7 +274,7 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
    fixed Borel H_i; for all ℓ, η > 0, z there are τ ∈ (0, 1/4), w ≥ 1 and one program e such that for all large M,
    e(M) is a GoodPool (Liu–Meng bounds for H) made of w intervals of W in w distinct windows. Next: P2, the confined
    construction driven by this supply, with the description budget constant chosen per stage (2K·w).
-   2026-12-11 03:05Z RESULT: KL_6 ⇏ KL_2 formalized. `KLBase.Independent.kl6NotKL2Statement` (new statement file
+   2026-12-11 02:51Z RESULT: KL_6 ⇏ KL_2 formalized. `KLBase.Independent.kl6NotKL2Statement` (new statement file
    KLBase/StatementIndependent62.lean, sha256 4c10381f…d53bc5, imports only KLBase.StatementIndependent; proofs
    KLIndep/Main62.lean): ∃ x ∈ [0,1), KLReal 6 x ∧ ¬KLReal 2 x; also for partial strategies, bases 2 and 6
    incomparable, and `radicalNotSufficientStatement` (the radical condition of the radical criterion is not
