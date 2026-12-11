@@ -274,3 +274,32 @@ budget K|p| in the construction. Documentation: docs/independent-bases.md.
    fixed Borel H_i; for all ℓ, η > 0, z there are τ ∈ (0, 1/4), w ≥ 1 and one program e such that for all large M,
    e(M) is a GoodPool (Liu–Meng bounds for H) made of w intervals of W in w distinct windows. Next: P2, the confined
    construction driven by this supply, with the description budget constant chosen per stage (2K·w).
+   2026-12-11 03:05Z RESULT: KL_6 ⇏ KL_2 formalized. `KLBase.Independent.kl6NotKL2Statement` (new statement file
+   KLBase/StatementIndependent62.lean, sha256 4c10381f…d53bc5, imports only KLBase.StatementIndependent; proofs
+   KLIndep/Main62.lean): ∃ x ∈ [0,1), KLReal 6 x ∧ ¬KLReal 2 x; also for partial strategies, bases 2 and 6
+   incomparable, and `radicalNotSufficientStatement` (the radical condition of the radical criterion is not
+   sufficient). Axioms propext, Classical.choice, Quot.sound (scripts/AxiomCheckW62.lean). Files KLIndep/W62/:
+   - Tower: Pn k = k+1 points per window, gaps Gp k = k+4, Lc = Pn (Gp+1) controlled base-6 digits, Nb = 3 Lc + 4
+     bits; target T ≡ 1 (mod 8) with T/2^Nb ∈ [0.2…2 (Lc digits 2, base 6), + 6^-Lc); dl = discrete log of T to
+     base 9 mod 2^Nb (Gen4.dlog_exists); bs k = Nb − 1 + 2 dl + 2^(Nb−2) Mb, Mb (k+1) = 4 bs k + 4k + 64, so
+     3^(bs+1−Nb) ≡ T; frac_bounds: N ≤ 3 F and 2 F ≤ N for F = 6^(s+1) mod 2^(bs+1) at every window point.
+   - Attack: frontier skips every blind spot; index i; eligibility = valid, nonzero columns at window points of
+     windows ≥ i, and some window j with an independent column set of size ≥ thr = 16|p| + 16 nWin + i + 10
+     (exhaustive word test `rankCheck`); verdict at the last such j from hypothesis words (one bit per window),
+     column s of window k evaluated at precision min(f, bs(k+1)) with a ∈ {0,1} at bs k (coarser blind spots read 0:
+     exact, finer ones beyond the precision).
+   - Hyp: colDigit_eq (decided digits are digits of realOf 2 (update Y (bs k) a)), colDecided_of (decided unless
+     the gap after s is NearBad for one of the shifts 0, ±2^-(bs k+1)).
+   - Coupled: multi-shift coupled event, inj_bound (rank bound for a given independent set), law_coupledEventM_le.
+   - Prob: P(Bad62 s) ≤ 36·6^-Gp, P(badAll i) ≤ 2·2^-i, misleading ≤ 2·2^-i + λ^(i+10)/(1 − 2λ^16), λ = 7/8,
+     using 3λ^16 ≤ 1 for the 3^nWin shift patterns; Borel–Cantelli.
+   - Strategy/Run: computability, freshness (reads are non-blind positions below the frontier or blind spots of
+     resolved windows below the index), fairness (×3/2, ×1/2), success from resolution + finitely many misleads.
+   - Separation: window-confined LM construction with K w = 16 w, L n w = w (16 w + n + 10); the true code is
+     eligible by pigeonhole over its ≤ w windows; failure events of block n have probability ≤ 2·2^-k +
+     λ^(16|p_n| + i + 10) with distinct programs (so λ^(16|p_n|) is summable) → every index resolved a.s.
+   Next (time box to 2026-12-13 01:29Z): the general remaining case (rad q ⊆ rad b, not powers of a common root).
+   Plan: P* = primes of b with maximal v_p(q)/v_p(b), b* = P*-part of b; on the window the shift denominators are
+   powers of b*, numerators powers of a unit U coprime to b*; target the periodic point 1/(b^m − 1) (b^m − 1 ≥ q)
+   so that every multiple j < q stays 1/(b^m−1) away from integers; discrete logs via Gen2.base_of_coprime and
+   Gen4.dlog_exists modulo powers of b*; attacker over Fin q with 2q − 1 shift numerators per window.
